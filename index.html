@@ -7,6 +7,9 @@
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <meta name="theme-color" content="#7fcff5">
+<!-- Google AdSense, rewarded ads (Ad Placement API). data-adbreak-test="on" = TEST MODE: remove it once H5 Games Ads is approved -->
+<script async data-adbreak-test="on" data-ad-frequency-hint="30s" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1982580363686810" crossorigin="anonymous"></script>
+<script>window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { adsbygoogle.push(o); };</script>
 </head>
 <body>
 <title>Sprouty Town</title>
@@ -619,6 +622,9 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 .hint .hand { margin-right: 4px; }
 /* Survey prize line (12 nov 2026): a written comment earns the unique 🏅 outfit, so it must stand out */
 .survey .surveyprize { background: #fff3c4; border: 2px solid #f0c64a; border-radius: 12px; padding: 6px 10px; font-weight: 800; color: #6b4426; margin: 6px 0; }
+
+/* Privacy link on the title screen */
+.titlepriv { display: block; margin-top: 6px; color: #fff8e7; opacity: .7; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 </style>
 
 <div id="game"></div>
@@ -711,7 +717,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
   </div>
   <div class="adbox" id="adPlaying" hidden>
     <h3>Anuncio</h3>
-    <p>Aquí se verá un anuncio de verdad cuando el juego sea una app. Esto es una simulación.</p>
+    <p id="adMsg">Cargando el anuncio…</p>
     <div class="count" id="adCount">3</div>
   </div>
 </div>
@@ -815,6 +821,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
       <button class="ghost" id="titleBack">⬅️ Volver</button>
     </div>
     <small class="titlever" id="titleVer"></small>
+    <a class="titlepriv" href="privacidad.html" target="_blank" rel="noopener">Privacidad</a>
   </div>
 </div>
 <div class="edgearrow" id="edgeArrow" hidden><span>➤</span></div>
@@ -1101,10 +1108,16 @@ function gfxHook(shader) {
       #endif
       gl_FragColor.rgb=gGrade(gl_FragColor.rgb);`);
 }
+// Look experiments (?look=juguete|dibujo|maqueta|todo): what each one does is explained in 06b-look.js
+const LOOK = (() => {
+  const q = new URLSearchParams(location.search).get('look') || '';
+  const all = q === 'todo';
+  return { id: q, toy: all || q === 'juguete', line: all || q === 'dibujo', mini: all || q === 'maqueta' };
+})();
 // Per-pixel lit material for everything solid. On low-end phones it becomes per-vertex light, which is much cheaper
 class LitMat extends (GFX.tier ? T.MeshStandardMaterial : T.MeshLambertMaterial) {
   constructor(p) {
-    const { roughness = .9, metalness = 0, ...rest } = p || {};
+    const { roughness = LOOK.toy ? .55 : .9, metalness = 0, ...rest } = p || {};
     super(GFX.tier ? { roughness, metalness, ...rest } : rest);
     this.onBeforeCompile = gfxHook;
   }
@@ -1323,8 +1336,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '64';
-const BUILD_DATE = '12/11/2026 13:30';
+const GAME_VERSION = '65';
+const BUILD_DATE = '10/12/2026 17:44';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -1675,7 +1688,8 @@ MAPS.push({
 // The code arrives as a link (?pruebas=CODE) or typed after tapping the menu card 5 times; only its fingerprint is kept here.
 const TESTER_KEY = 'huerto-sonia-probador', TESTER_HASH = '802f8d5977e82989df047982bdd24158dd48bd53d850023c81e96e40e91681bf';
 // The dev server opened from a phone at home (192.168.x.x) is always a tester: the code can't be checked there, browsers only allow it on secure sites
-const TESTER = /^192\.168\./.test(location.hostname) || (() => { try { return localStorage.getItem(TESTER_KEY) === TESTER_HASH; } catch { return false; } })();
+// ?normal=1 plays as an ordinary player (no infinite money), to feel the real game from the phone
+const TESTER = !/[?&]normal=1/.test(location.search) && /^192\.168\./.test(location.hostname) || !/[?&]normal=1/.test(location.search) && (() => { try { return localStorage.getItem(TESTER_KEY) === TESTER_HASH; } catch { return false; } })();
 const mapOpen = m => !m.beta || TESTER;
 async function tryTesterCode(code) {
   const norm = String(code || '').trim().toUpperCase();
@@ -1915,6 +1929,8 @@ const decFx = k => (DEC.fx[k] || 0) > 0;
 // v60 «modo sencillo» (friends: «super abrumador»): morale, trust, daily decisions, laws, the bank loan and the team are switched off.
 // The code stays, so any of them can come back by setting SIMPLE to false.
 const SIMPLE = true;
+// v62 (encuesta de Tomás: «todo se rompe super rápido, más que relajar estresa»): nada se rompe ni se ensucia, sin ladrones y sin enfado que acabe la partida
+const CALM = true;
 const playOn = () => S.tut >= 3 && S.mission >= 4;
 const townOn = () => !SIMPLE && playOn();
 const decPriceF = () => decFx('price') ? 1.25 : 1;
@@ -1960,7 +1976,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 /* ================= Sound ================= */
 let actx = null;
 function beep(freq, dur = .08, type = 'square', vol = .045, slide = 0) {
-  if (!S.sound) return;
+  if (!S.sound || window.adBusy) return; // quiet while an ad plays
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
@@ -2122,6 +2138,90 @@ function sunFollow(x, z) {
   sun.target.position.copy(sunO); sun.position.copy(sunO).addScaledVector(sunDir, 17);
 }
 
+/* ---------- Look experiments (only with ?look=…) ---------- */
+// juguete: rounded edges, smoother round shapes and a soft plastic shine, like toys.
+// dibujo:  dark outlines around everything, like a cartoon.
+// maqueta: soft shade where things meet, blurred top and bottom of the screen and darker corners, like a miniature model.
+// todo:    the three together. Without ?look the game looks exactly as before.
+// LOOK itself is set in 01-core.js, because the materials there already need it
+
+if (LOOK.toy) {
+  // Boxes get rounded edges: the classic trick of pushing an odd-segmented box out from a smaller inner box
+  const Box = T.BoxGeometry;
+  T.BoxGeometry = class extends Box {
+    constructor(w = 1, h = 1, d = 1) {
+      const r = Math.min(.1, Math.min(w, h, d) * .2), seg = 5;
+      super(1, 1, 1, seg, seg, seg);
+      if (r < .012) { this.scale(w, h, d); return; }
+      const p = this.attributes.position.array, n = this.attributes.normal.array, half = .5 / seg;
+      const inner = [w / 2 - r, h / 2 - r, d / 2 - r], v = new T.Vector3();
+      for (let i = 0; i < p.length; i += 3) {
+        v.set(p[i] - Math.sign(p[i]) * half, p[i + 1] - Math.sign(p[i + 1]) * half, p[i + 2] - Math.sign(p[i + 2]) * half).normalize();
+        for (let k = 0; k < 3; k++) { p[i + k] = inner[k] * Math.sign(p[i + k]) + v.getComponent(k) * r; n[i + k] = v.getComponent(k); }
+      }
+    }
+  };
+  // Round things get more sides, and bushes and treetops become smooth balls instead of crystals
+  const Cyl = T.CylinderGeometry;
+  T.CylinderGeometry = class extends Cyl { constructor(a, b, h, s = 8, hs, open, ...rest) { super(a, b, h, s >= 6 ? Math.max(s, 14) : s, hs, open, ...rest); } }; // 3–5 sides are roofs and prisms: they stay
+  const Ico = T.IcosahedronGeometry;
+  T.IcosahedronGeometry = class extends Ico { constructor(r, detail = 0) { super(r, Math.max(detail, 1)); } };
+  const Sph = T.SphereGeometry;
+  T.SphereGeometry = class extends Sph { constructor(r, ws = 8, hs = 6, ...rest) { super(r, Math.max(ws, 16), Math.max(hs, 12), ...rest); } };
+}
+
+// Post pass: the scene is drawn into a picture with its depth, then one full-screen shader adds lines, shade and blur
+const LOOK_POST = LOOK.line || LOOK.mini ? (() => {
+  const rt = new T.WebGLRenderTarget(2, 2, { depthBuffer: true });
+  rt.texture.encoding = T.sRGBEncoding; // the scene writes finished colors; the pass works on them as they are
+  rt.depthTexture = new T.DepthTexture(2, 2); rt.depthTexture.type = T.UnsignedIntType;
+  const mat = new T.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, px: { value: new T.Vector2() }, uLine: { value: LOOK.line ? 1 : 0 }, uMini: { value: LOOK.mini ? 1 : 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: `varying vec2 vUv; uniform sampler2D tC, tD; uniform vec2 px; uniform float uLine, uMini;
+      const float N=1., F=140.;
+      float lin(vec2 uv){ float z=texture2D(tD,uv).x*2.-1.; return 2.*N*F/(F+N-z*(F-N)); }
+      void main(){
+        vec2 uv=vUv; float d0=lin(uv); vec3 c;
+        if(uMini>0.){
+          // Tilt-shift: sharp band where Sonia walks, softly blurred above and below
+          float k=smoothstep(.1,.48,abs(uv.y-.55))*uMini; c=vec3(0.);
+          for(int i=0;i<12;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+.5)/12.); c+=texture2D(tC,uv+vec2(cos(a),sin(a))*r*k*px*7.).rgb; }
+          c/=12.;
+          // Soft shade in corners and where things meet the ground, from the depth picture
+          float occ=0., rad=clamp(26./d0,1.5,9.);
+          for(int i=0;i<8;i++){ float a=float(i)*.785+.4; vec2 o=vec2(cos(a),sin(a))*px*rad*(1.+mod(float(i),2.));
+            float df=d0-lin(uv+o); occ+=smoothstep(.04,.5,df)*(1.-smoothstep(.8,3.5,df)); }
+          c*=1.-occ/8.*.5;
+          vec2 q=uv-.5; c*=1.-.28*smoothstep(.35,.85,length(q*vec2(1.,1.25)));
+          c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.08)*vec3(1.03,1.,.96);
+        } else c=texture2D(tC,uv).rgb;
+        if(uLine>0.){
+          // Outline: where 1/depth stops being flat (planes are flat in it), so ground and walls stay clean
+          vec2 o=px*1.25; float w0=1./d0;
+          float wl=1./lin(uv-vec2(o.x,0.)), wr=1./lin(uv+vec2(o.x,0.)), wu=1./lin(uv+vec2(0.,o.y)), wd=1./lin(uv-vec2(0.,o.y));
+          float g=(abs(wl+wr-2.*w0)+abs(wu+wd-2.*w0))/w0;
+          float e=smoothstep(.012,.03,g)*(1.-smoothstep(30.,60.,d0));
+          c=mix(c,c*.28+vec3(.06,.04,.03),e*.85*uLine);
+        }
+        gl_FragColor=vec4(c,1.);
+      }`,
+  });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
+  const postScene = new T.Scene(); postScene.add(quad);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), size = new T.Vector2();
+  return { rt, mat, postScene, cam, size };
+})() : null;
+
+function lookRender() {
+  if (!LOOK_POST) { renderer.render(scene, camera); return; }
+  const L = LOOK_POST; renderer.getDrawingBufferSize(L.size);
+  if (L.rt.width !== L.size.x || L.rt.height !== L.size.y) { L.rt.setSize(L.size.x, L.size.y); L.mat.uniforms.px.value.set(1 / L.size.x, 1 / L.size.y); }
+  renderer.setRenderTarget(L.rt); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(L.postScene, L.cam);
+}
+
 /* ---------- Ground & scenery ---------- */
 const ISLANDS = !!(LAYOUT && LAYOUT.islands), LOT = !!(LAYOUT && LAYOUT.lot);
 // A spot given as in the Valle, moved along with its zone when the map shifts that zone
@@ -2212,7 +2312,7 @@ function mergeParts(parts) {
   const pos = [], nor = [], col = [];
   parts.forEach(({ geo, color }) => {
     const g = geo.index ? geo.toNonIndexed() : geo, c = new T.Color(color);
-    g.computeVertexNormals();
+    if (!LOOK.toy || !g.attributes.normal) g.computeVertexNormals(); // toy look keeps the smooth rounded normals
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
     for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
   });
@@ -3769,7 +3869,7 @@ function updateAttrs(dt) {
     if (!a.broken) {
       animAttr(a, dt, t);
       { const before = S.tick[a.id] || 0; S.tick[a.id] = Math.min(attrCap(a), before + a.rate * lv * ticketMult() * animatorMult() * dt); S.today.sales += S.tick[a.id] - before; }
-      a.breakT -= dt;
+      if (!CALM) a.breakT -= dt;
       if (a.breakT <= 0) { a.broken = true; a.fixT = 0; a.auto = S.lv.mechanic ? 16 - 4 * S.lv.mechanic : 0; a.warn.visible = true; if (Math.hypot(a.x - P.x, a.z - P.z) < 18) { sfx.full(); toast(`⚠️ ¡${a.name} se ha averiado! Ponte en su círculo para arreglarla`); } }
     } else {
       if (Math.random() < dt * 3) puff(a.x + (Math.random() - .5) * a.w * .6, 2.2, a.z, 0x777777, 1, .3, 1.4);
@@ -4235,7 +4335,7 @@ function spawnCustomer(s) {
   if (vip) {
     w.n = 5 + Math.floor(Math.random() * 6);
     const crown = mesh(new T.CylinderGeometry(.13, .17, .16, 6), M.gold); crown.position.y = .34; m.head.add(crown);
-    if (nearShop(s, 14)) toast(`⭐ ¡Cliente VIP en ${s.name}! Paga el triple`);
+    if (nearShop(s, 14) && !CALM) toast(`⭐ ¡Cliente VIP en ${s.name}! Paga el triple`);
   }
   const r = Math.random();
   const type = vip ? 'vip' : S.served > 50 && r < .08 ? 'critic' : r < .2 ? 'kid' : r < .32 ? 'grandpa' : 'normal';
@@ -4254,10 +4354,10 @@ function customerLeaves(c, angry) {
     if (c.got) { const st = S.shops[s.id].stock; st[c.want] = (st[c.want] || 0) + c.got; s.dirty = true; }
     c.m.stack.clear(); c.angry = true; S.angry++; S.today.angry++; puff(c.x, 1.9, c.z, 0xd8402f, 6, .6, 2);
     addMood(angerJump(c)); S.meta.streak = 0;
-    if (c.type === 'critic') toast(`🧐 ¡El crítico se ha ido enfadado de ${s.name}! Mala reseña: +25% de enfado`);
+    if (c.type === 'critic' && !CALM) toast(`🧐 ¡El crítico se ha ido enfadado de ${s.name}! Mala reseña: +25% de enfado`);
     const jump = Math.round(angerJump(c) * (1 - .08 * (S.perks.calm || 0)));
-    if (nearShop(s, 16)) { sfx.angry(); burst(c.x, 2.2, c.z, `😡 +${jump}%`, 'red'); }
-    if (c.type !== 'critic' && moodOn() && performance.now() - angryToastT > 5000) { angryToastT = performance.now(); toast(`😡 Un cliente se ha ido enfadado${s === FARM ? '' : ` de ${s.name}`}: ${why}. Enfado +${jump} %`); }
+    if (nearShop(s, 16)) { sfx.angry(); burst(c.x, 2.2, c.z, CALM ? '😞' : `😡 +${jump}%`, 'red'); }
+    if (!CALM && c.type !== 'critic' && moodOn() && performance.now() - angryToastT > 5000) { angryToastT = performance.now(); toast(`😡 Un cliente se ha ido enfadado${s === FARM ? '' : ` de ${s.name}`}: ${why}. Enfado +${jump} %`); }
   }
   c.state = 'leave'; c.spot = -1;
 }
@@ -4290,7 +4390,7 @@ function updateCustomers(dt) {
     if (c.state !== 'leave') {
       const waitingHere = c.state === 'queue' || (c.state === 'shop' && !(stock[c.want] > 0)) || c.state === 'toPay' || (c.state === 'pay' && !servedFor(c));
       if (c.state === 'pay') c.selfT = (c.selfT || 0) + dt;
-      if (waitingHere && shopOpen()) c.pat -= dt * (dirty ? 1.5 : 1);
+      if (waitingHere && shopOpen() && !zoneAuto(s.area)) c.pat -= dt * (dirty ? 1.5 : 1);
       if (c.pat <= 0) customerLeaves(c, true);
     }
     if (c.state === 'toCounter' && arrived) { c.state = 'shop'; c.face = Math.PI / 2; }
@@ -4320,9 +4420,9 @@ function updateCustomers(dt) {
         S.meta.streak = (S.meta.streak || 0) + 1; S.meta.bestStreak = Math.max(S.meta.bestStreak || 0, S.meta.streak);
         if (c.vip) S.meta.vips = (S.meta.vips || 0) + 1;
         if (c.type === 'critic') { S.meta.critics = (S.meta.critics || 0) + 1; toast('🧐 ¡Al crítico le ha encantado! Paga el doble y calma a todos'); }
-        S.shops[s.id].cash += amount; S.served++; S.today.served++; addXP(c.vip ? 10 : 4); S.today.sales += amount; S.servedBy[s.id] = (S.servedBy[s.id] || 0) + 1; S.sold[c.want] = (S.sold[c.want] || 0) + c.got;
+        if (zoneAuto(s.area)) addCoins(amount); else S.shops[s.id].cash += amount; S.served++; S.today.served++; addXP(c.vip ? 10 : 4); S.today.sales += amount; S.servedBy[s.id] = (S.servedBy[s.id] || 0) + 1; S.sold[c.want] = (S.sold[c.want] || 0) + c.got;
         c.m.stack.clear();
-        for (let b = 0; b < Math.min(4, 1 + Math.floor(c.got / 2)); b++) { const bill = makeBill(); bill.position.set(c.x, 1, c.z); scene.add(bill); flyTo(bill, new T.Vector3(s.cash.x, .2, s.cash.z), .45 + b * .08, () => syncCash(s)); }
+        if (!zoneAuto(s.area)) for (let b = 0; b < Math.min(4, 1 + Math.floor(c.got / 2)); b++) { const bill = makeBill(); bill.position.set(c.x, 1, c.z); scene.add(bill); flyTo(bill, new T.Vector3(s.cash.x, .2, s.cash.z), .45 + b * .08, () => syncCash(s)); }
         const t = s.tills[c.till];
         if (nearShop(s, 14)) { burst(t.x, 1.6, t.z, '+' + fmt(amount), 'green'); sfx.bell(); }
         customerLeaves(c, false); addMood(c.type === 'critic' ? -15 : c.vip ? -8 : -3);
@@ -4469,7 +4569,7 @@ function catchThief(th, bySonia) {
 }
 function updateThieves(dt) {
   spawnOfficers();
-  if (moodOn() && shopOpen() && S.gate && S.served > 40) {
+  if (!CALM && moodOn() && shopOpen() && S.gate && S.served > 40) {
     thiefT -= dt;
     if (thiefT <= 0 && eventBusy()) thiefT = 20;
     else if (thiefT <= 0) {
@@ -4579,7 +4679,7 @@ function updateGift(dt) {
     const base = open.length ? pick(open) : { x: 0, z: -1 };
     gift.x = base.x + (Math.random() - .5); gift.z = base.z + (Math.random() - .5);
     gift.on = true; gift.life = 50; gift.g.visible = true;
-    toast('🎁 ¡Ha aparecido un regalo en el campo!');
+    if (!CALM) toast('🎁 ¡Ha aparecido un regalo en el campo!');
     return;
   }
   gift.life -= dt; gift.g.rotation.y += dt * 1.5;
@@ -4615,7 +4715,7 @@ function updateLitter(dt) {
     spawnLitter(); if (Math.random() < .35 + townCount() * .03) spawnLitter();
     litterT = Math.max(1.4, 6.5 - townCount() * .35 - S.served / 1500) * (rushOn() ? .6 : shopOpen() ? 1 : 2);
   }
-  if (litter.length >= 10 && moodOn() && performance.now() - litterWarnT > 25000) { litterWarnT = performance.now(); toast(isBuilt('recycler') ? '🗑️ El pueblo está sucio y los clientes se enfadan. ¡Recoge la basura!' : '🗑️ El pueblo está sucio. Construye la planta de reciclaje en el prado'); }
+  if (litter.length >= 10 && moodOn() && performance.now() - litterWarnT > 25000) { litterWarnT = performance.now(); toast(isBuilt('recycler') ? (CALM ? '🗑️ El pueblo está sucio. ¡Recoge la basura!' : '🗑️ El pueblo está sucio y los clientes se enfadan. ¡Recoge la basura!') : '🗑️ El pueblo está sucio. Construye la planta de reciclaje en el prado'); }
   const room = sackOf(S.lv.bin) - S.sack;
   for (let i = litter.length - 1; i >= 0 && room > 0; i--) {
     const l = litter[i];
@@ -4839,7 +4939,7 @@ const MISSIONS = [
   { text: 'Gana 10 millones en total', reward: 250000, goal: 1e7, prog: () => S.earned, target: () => null },
   { text: 'Construye la fuente para calmar a los clientes', reward: 60000, goal: 1, prog: () => b1('fountain'), target: padT('fountain') },
   { text: 'Construye el quiosco de música', reward: 120000, goal: 1, prog: () => b1('music'), target: padT('music') },
-  { text: 'Termina un día con medalla de oro', reward: 100000, goal: 1, prog: () => S.meta.golds || 0, target: () => null },
+  { text: CALM ? 'Juega un día entero (5 minutos)' : 'Termina un día con medalla de oro', reward: 100000, goal: 1, prog: () => S.meta.golds || 0, target: () => null },
   { text: 'Completa 3 pedidos especiales', reward: 150000, goal: 3, prog: () => S.farmOrders || 0, target: () => null },
   { text: 'Abre la granja de animales', reward: 80000, goal: 1, prog: () => +S.gate5, target: padT('gate5'), v3: true },
   { text: 'Compra las ovejas', reward: 60000, goal: 1, prog: () => b1('sheep'), target: padT('sheep'), v3: true },
@@ -5173,7 +5273,7 @@ function update(dt) {
   if (!full && P.cutT <= 0) {
     const reach = riding ? 1.35 : .85, off = riding ? .9 : .35, fx = P.x + Math.sin(P.face) * off, fz = P.z + Math.cos(P.face) * off;
     // Only the field the cutting point is over gets harvested, so driving along the path between two fields picks nothing
-    const field = PATCHES.find(p => { const sp = p.spacing || SPACING; return Math.abs(fx - p.x) < p.cols * sp / 2 + .1 && Math.abs(fz - p.z) < p.rows * sp / 2 + .1; });
+    const field = PATCHES.find(p => { const sp = p.spacing || SPACING; return Math.abs(fx - p.x) < p.cols * sp / 2 - .15 && Math.abs(fz - p.z) < p.rows * sp / 2 - .15; }); // v62: brushing past a field's edge no longer harvests it
     for (const pl of field ? plants : []) {
       if (pl.patch !== field || pl.grow < 1 || !unlocked(pl.patch.id) || pl.claimed) continue;
       if ((pl.x - fx) ** 2 + (pl.z - fz) ** 2 < reach * reach) { pickUp(pl); P.swing = 1; P.cutT = riding ? .025 : .05; break; }
@@ -5285,7 +5385,7 @@ function update(dt) {
   // Buildings, animals and docks
   P.workT -= dt;
   const mm = machineOf(S.lv.machine), fishers = fishersOn();
-  let fishingAt = null;
+  let fishingAt = null, atB = null;
   updateVans(dt);
   BUILDS.forEach(b => {
     if (!isBuilt(b.id)) return;
@@ -5310,15 +5410,18 @@ function update(dt) {
       });
     }
     if (st.out !== (piles[b.id] || []).length) syncPile(b);
-    if ((P.x - b.zx) ** 2 + (P.z - b.zz) ** 2 >= 1.44) return;
+    if ((P.x - b.zx) ** 2 + (P.z - b.zz) ** 2 >= (b.dock ? 1.44 : 1)) return;
     if (b.dock) fishingAt = b;
-    if (P.workT > 0) return;
+    // v62: things were picked up and dropped just by walking past; now Sonia has to stop on the spot for a moment
+    atB = b; if (P.bAt !== b) { P.bAt = b; P.bHold = 0; } P.bHold += dt;
+    if (P.workT > 0 || (!b.dock && P.bHold < .3)) return;
     if (b.input) {
       const it = takeFromStack(k => k === b.input);
       if (it) { P.workT = .06; sfx.drop(); flyTo(it, new T.Vector3(b.x + (b.x < 0 ? 1.3 : -1.3), .6, b.z), .3, () => { st.in++; }); return; }
     }
     if (st.out > 0 && P.stack.length < cap) { const got = takeFromPile(b, 1); got.forEach(m => toStack(m)); P.workT = .06; }
   });
+  if (!atB) P.bAt = null;
   // Fishing from a dock
   sonia.rod.visible = !!fishingAt; sonia.sickle.visible = !fishingAt;
   if (fishingAt && P.stack.length < cap) {
@@ -5466,21 +5569,21 @@ function updateLabels(dt) {
     const st = S.shops[s.id], d = s.open ? dist(s.x + 1, s.z + 2) : 99, mine = customers.filter(c => c.shop === s && !c.angry && c.state !== 'leave');
     const stockTxt = Object.entries(st.stock).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${ITEMS[k].icon}${v}`).join(' ');
     const starving = !stockTxt && mine.some(c => c.state === 'shop');
-    if (show(s.counterTag, d < 10)) {
+    if (show(s.counterTag, d < 6 && !zoneAuto(s.area))) {
       setHtml(s.counterTag, d < 4.5 ? `<b>${s.icon} ${s.name}</b><span class="io">${stockTxt || 'Trae ' + s.goods.map(k => ITEMS[k].icon).join('')}</span>` : `<span class="io">${stockTxt || '¡Sin género!'}</span>`);
       s.counterTag.classList.toggle('call', starving);
       place(s.counterTag, toScreen(s.x, 2.9, s.z));
     }
     s.tills.forEach((t, i) => {
       const staff = S.lv[t.staff] > 0, waiting = t.open && !staff && mine.some(c => c.state === 'pay' && c.till === i);
-      if (!show(t.tag, t.open && !staff && d < 12 && (waiting || d < 5))) return;
+      if (!show(t.tag, t.open && !staff && d < 9 && (waiting || d < 4))) return;
       setHtml(t.tag, waiting ? '<b>¡A cobrar!</b>' : '<span class="io">Cobra aquí</span>');
       t.tag.classList.toggle('call', waiting);
       place(t.tag, toScreen(t.x, 2, t.z));
     });
-    if (show(s.cashTag, st.cash > 0 && d < 10)) { setHtml(s.cashTag, `<b>💵 ${fmt(st.cash)}</b>`); place(s.cashTag, toScreen(s.cash.x, 1.2, s.cash.z)); }
+    if (show(s.cashTag, st.cash > 0 && d < 7)) { setHtml(s.cashTag, `<b>💵 ${fmt(st.cash)}</b>`); place(s.cashTag, toScreen(s.cash.x, 1.2, s.cash.z)); }
     // Shops out of sight with customers losing patience go to the alert in the corner
-    if (s.open && d > 9) {
+    if (s.open && d > 9 && !zoneAuto(s.area)) {
       const k = mine.filter(c => c.pat / c.patMax < .5 || (c.state === 'pay' && !s.servedAt[c.till])).length;
       if (k) waits.push(`<span>${s.icon} ${k}</span>`);
     }
@@ -5488,7 +5591,7 @@ function updateLabels(dt) {
   ATTRS.forEach(a => {
     const lv = S.lv[a.id], d = lv ? dist(a.cash.x, a.cash.z) : 99;
     if (lv && a.broken && d > 12) waits.push(`<span>⚠️${a.icon}</span>`);
-    if (!show(a.tag, lv > 0 && (d < 8 || (a.broken && d < 16)))) return;
+    if (!show(a.tag, lv > 0 && (d < 5 || (a.broken && d < 16)))) return;
     const full = (S.tick[a.id] || 0) >= attrCap(a) - 1;
     setHtml(a.tag, a.broken ? `<b>⚠️ ¡Averiada!</b><span class="io">Ponte en el círculo</span>` : `${d < 4 ? `<b>${a.icon} ${a.name} · Nv ${lv}</b>` : ''}<span class="io">🎟️ ${fmt(S.tick[a.id] || 0)}${full ? ' · ¡LLENO!' : ''}</span>`);
     a.tag.classList.toggle('call', a.broken || full); a.tag.classList.toggle('money', !a.broken && !full);
@@ -5519,7 +5622,7 @@ function updateLabels(dt) {
     const p = Math.max(0, c.pat / c.patMax), col = p > .6 ? '#3fa34d' : p > .3 ? '#f6c445' : '#d8402f';
     const busy = c.state === 'shop' || c.state === 'pay' || (p < .35 && c.state !== 'leave');
     const dc = dist(c.x, c.z); // a calmer screen: only angry or impatient customers, or the ones right next to Sonia
-    if (!show(c.bubble, (c.angry || (busy && (p < .6 || dc < 6))) && dc < 12)) return;
+    if (!show(c.bubble, !zoneAuto(c.shop.area) && (c.angry ? dc < 8 : busy && dc < 5))) return;
     const who = c.vip ? '⭐' : ({ kid: '🧒', grandpa: '👴', critic: '🧐' }[c.type] || '');
     const txt = c.angry ? '😡' : c.state === 'pay' || c.state === 'toPay' ? `${who}💵` : `${who}${ITEMS[c.want].icon} ${c.got}/${c.need}`;
     setHtml(c.bubble, c.angry ? txt : `${txt}<span class="pt"><i style="width:${Math.round(p * 100)}%;background:${col}"></i></span>`);
@@ -5529,7 +5632,7 @@ function updateLabels(dt) {
   const fishers = fishersOn();
   BUILDS.forEach(b => {
     const el = blabels[b.id], d = isBuilt(b.id) ? dist(b.zx, b.zz) : 99;
-    if (!show(el, d < 8)) return;
+    if (!show(el, d < 4.5)) return;
     const st = pstate(b.id), nm = d < 3.5 ? `<b>${b.name}</b>` : '';
     setHtml(el, nm + (b.input
       ? `<span class="io">${ITEMS[b.input].icon} ${st.in} → ${ITEMS[b.output].icon} ${st.out}</span>`
@@ -5618,10 +5721,10 @@ function newOrder() {
   const chosen = [...kinds].sort(() => Math.random() - .5).slice(0, Math.min(kinds.length, Math.random() < .5 ? 1 : 2));
   const items = chosen.map(k => ({ k, need: Math.max(4, Math.min(24, Math.round(55 / Math.sqrt(ITEMS[k].value)) + 3)), got: 0 }));
   const worth = items.reduce((a, it) => a + ITEMS[it.k].value * it.need, 0);
-  const left = Math.min(150, DAY_OPEN_END - S.dayT - 5);
+  const left = CALM ? 240 : Math.min(150, DAY_OPEN_END - S.dayT - 5); // calm: no clock on screen, it just goes away quietly
   if (left < 60) return;
   ORDER = { items, left, total: left, reward: Math.round(worth * priceF() * mult() * 3 + incMin(2)) };
-  toast(`📋 ¡Pedido especial! Lleva al mostrador ${items.map(i => ITEMS[i.k].icon + ' ' + i.need).join(' y ')} antes de que acabe el tiempo`); sfx.bell();
+  toast(`📋 ¡Pedido especial! Lleva al mostrador ${items.map(i => ITEMS[i.k].icon + ' ' + i.need).join(' y ')}${CALM ? '' : ' antes de que acabe el tiempo'}`); sfx.bell();
 }
 // Goods for the order count the moment they reach their shop's counter (or a sales vehicle), and are set aside for it
 // instead of going on sale, so the order no longer depends on which customers happen to come by
@@ -5660,11 +5763,12 @@ function updateExtras(dt) {
     if (ORDER.items.every(i => i.got >= i.need)) {
       addCoins(ORDER.reward); addXP(60); flyCoins(P.x, 1.5, P.z, 10); burst(P.x, 2.2, P.z, '📋 +' + fmt(ORDER.reward)); sfx.mission();
       S.meta.orders = (S.meta.orders || 0) + 1; S.farmOrders = (S.farmOrders || 0) + 1; addMood(-15);
-      toast(`📋 ¡Pedido entregado! +${fmt(ORDER.reward)} y el enfado baja un 15%`);
-      ORDER = null; orderNextT = SIMPLE ? 1e9 : 20; // simple mode: one order a day (the rush hour's end starts the next one)
+      toast(CALM ? `📋 ¡Pedido entregado! +${fmt(ORDER.reward)}` : `📋 ¡Pedido entregado! +${fmt(ORDER.reward)} y el enfado baja un 15%`);
+      ORDER = null; orderNextT = SIMPLE ? 1e9 : 20; // simple mode: one order a day (the next day starts the next one)
     } else if (ORDER.left <= 0) {
       ORDER = null; orderNextT = SIMPLE ? 1e9 : 30;
-      if (SIMPLE) toast('📋 Se acabó el tiempo del pedido. ¡Mañana habrá otro!');
+      if (CALM) { /* calm: it just goes away */ }
+      else if (SIMPLE) toast('📋 Se acabó el tiempo del pedido. ¡Mañana habrá otro!');
       else { addMood(25); sfx.angry(); toast('📋 Pedido no entregado a tiempo: el enfado sube un 25%'); }
     }
   } else if (dayPhase().id === 'afternoon') { orderNextT -= dt; if (orderNextT <= 0) { orderNextT = 15; if (!eventBusy()) newOrder(); } }
@@ -5797,11 +5901,11 @@ function renderExtras() {
   if ($('urgent')._h !== urgent) { $('urgent').innerHTML = urgent; $('urgent')._h = urgent; }
   const ob = $('order'); ob.hidden = !ORDER;
   if (ORDER) {
-    $('orderTime').textContent = fmtT(ORDER.left); $('orderReward').textContent = fmt(ORDER.reward);
+    $('orderTime').textContent = CALM ? '' : fmtT(ORDER.left); $('orderTime').hidden = CALM; $('orderReward').textContent = fmt(ORDER.reward);
     $('orderTxt').innerHTML = ORDER.items.map(i => `${ITEMS[i.k].icon} ${i.got}/${i.need}`).join('  ') + '<span class="okw"> · al mostrador</span>';
     const need = ORDER.items.reduce((a, i) => a + i.need, 0), got = ORDER.items.reduce((a, i) => a + i.got, 0);
     $('orderBar').style.width = (got / need * 100) + '%';
-    ob.classList.toggle('late', ORDER.left < 30);
+    ob.classList.toggle('late', !CALM && ORDER.left < 30);
   }
   if (!$('panelOverlay').hidden && panelKind !== 'chest' && panelKind !== 'daily') openPanel(panelKind);
   renderDrawer();
@@ -5907,13 +6011,39 @@ function openChest(times) {
   toast(`🎁 ¡Cofre abierto! +${fmt(v)} monedas`); save();
   const nx = Math.min(7, st + 1), tm = 1 + .5 * (nx - 1); setTimeout(() => toast(`📅 Mañana: cofre del día ${st + 1}${(st + 1) % 7 === 0 ? ' con ⭐ 2 estrellas' : ` ×${tm}`}. ¡No lo pierdas!`), 2600);
 }
+// Real rewarded ads come from Google (adBreak, set up in the page head; only on the website). When there is no ad
+// to show (not approved yet, ad blocker, no internet, too soon after the last one) the player gets the prize anyway.
+window.adBusy = false; // on window so the sound and the pause can read it from any file
 function showAd(done, sitio) {
   stat('anuncio_aceptado', { sitio });
+  let paid = false, shown = false, over = false;
+  const pay = real => { if (paid) return; paid = true; stat('anuncio_visto', { sitio, real }); done(); };
+  const finish = () => { over = true; window.adBusy = false; clearInterval(adTimer); clearTimeout(guard); $('adOverlay').hidden = true; last = performance.now(); };
+  const gift = () => { // no ad right now: a short wait and the prize
+    $('adMsg').textContent = 'Ahora no hay anuncio disponible. ¡Te lo regalamos!';
+    let n = 2; $('adCount').textContent = n; $('adCount').hidden = false;
+    clearInterval(adTimer);
+    adTimer = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { finish(); pay(false); } }, 1000);
+  };
+  window.adBusy = true;
   $('adOverlay').hidden = false; $('adOffer').hidden = true; $('adPlaying').hidden = false;
-  let n = 3; $('adCount').textContent = n;
-  clearInterval(adTimer);
-  adTimer = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { clearInterval(adTimer); $('adOverlay').hidden = true; stat('anuncio_visto', { sitio }); done(); } }, 1000);
+  $('adMsg').textContent = 'Cargando el anuncio…'; $('adCount').hidden = true;
+  const guard = setTimeout(() => { if (!shown && !over) { stat('anuncio_sin_respuesta', { sitio }); gift(); } }, 8000); // a test ad took ~5 s to arrive
+  if (typeof window.adBreak !== 'function') { clearTimeout(guard); gift(); return; }
+  window.adBreak({
+    type: 'reward', name: sitio,
+    beforeAd: () => { shown = true; $('adOverlay').hidden = true; },
+    beforeReward: showAdFn => { shown = true; clearTimeout(guard); $('adOverlay').hidden = true; showAdFn(); },
+    adDismissed: () => { stat('anuncio_cerrado', { sitio }); toast('📺 El anuncio se cerró antes de acabar: esta vez no hay premio'); },
+    adViewed: () => pay(true),
+    adBreakDone: info => {
+      const st = info && info.breakStatus; stat('anuncio_resultado', { sitio, estado: st || '?' });
+      if (over) return;
+      if (shown || st === 'viewed' || st === 'dismissed') finish(); else { clearTimeout(guard); gift(); }
+    },
+  });
 }
+if (typeof window.adConfig === 'function') window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
 $('panelList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.perk) {
@@ -5976,6 +6106,7 @@ const MOOD_RISE_CAP = 2; // v59: friends found it too stressful (3.3 before)
 const angerJump = c => (c.type === 'critic' ? 16 : c.vip ? 13 : c.type === 'kid' ? 6 : 8) * (c.shop === FARM ? 1 : .6);
 const moodCashier = c => { const t = c.shop.tills && c.shop.tills[c.till]; return !!t && S.lv[t.staff] > 0; };
 function addMood(v) {
+  if (CALM) return;
   if (!moodOn() || S.over || !shopOpen()) return;
   if (v > 0) v *= 1 - .08 * (S.perks.calm || 0);
   S.mood = Math.max(0, Math.min(100, (S.mood || 0) + v));
@@ -5983,6 +6114,7 @@ function addMood(v) {
   if (S.mood >= 100) gameOver();
 }
 function updateMood(dt) {
+  if (CALM) { S.mood = 0; return; }
   if (!moodOn() || S.over || !shopOpen()) return;
   S.dayPeak = Math.max(S.dayPeak || 0, S.mood || 0);
   let rise = 0;
@@ -6002,7 +6134,7 @@ function updateMood(dt) {
   if (S.mood >= 70 && performance.now() - moodWarnT > 12000) { moodWarnT = performance.now(); sfx.full(); toast('😠 ¡Los clientes se están enfadando! Atiende la caja y repón el mostrador'); }
 }
 function renderMood() {
-  const b = $('moodBar'); b.hidden = !moodOn() || !shopOpen();
+  const b = $('moodBar'); b.hidden = CALM || !moodOn() || !shopOpen();
   if (b.hidden) return;
   const m = Math.round(S.mood || 0); if (m === moodShown) return; moodShown = m;
   $('moodFill').style.width = m + '%';
@@ -6049,10 +6181,16 @@ const DAY_PHASES = [
 const DAY_OPEN_END = 240, DAY_LEN = 300;
 const MEDALS = { gold: { icon: '🥇', name: 'Oro', pct: .5 }, silver: { icon: '🥈', name: 'Plata', pct: .25 }, bronze: { icon: '🥉', name: 'Bronce', pct: .1 } };
 const dayOn = () => moodOn();
-const dayPhase = () => (dayOn() ? DAY_PHASES.find(p => S.dayT < p.end) || DAY_PHASES[3] : DAY_PHASES[0]);
-const shopOpen = () => !dayOn() || S.dayT < DAY_OPEN_END;
+// Calm mode: the clock still turns (taquilla, sueldos, barco…) but there is no rush hour, no closed shop and no summary window
+const CALM_PHASE = { id: 'afternoon', end: DAY_LEN, name: '☀️ Día' };
+const dayPhase = () => (CALM ? CALM_PHASE : dayOn() ? DAY_PHASES.find(p => S.dayT < p.end) || DAY_PHASES[3] : DAY_PHASES[0]);
+const shopOpen = () => CALM || !dayOn() || S.dayT < DAY_OPEN_END;
 function dayLight() {
   if (!dayOn()) return 1;
+  if (CALM) return Math.max(.55, dayLightRaw()); // evening light, never a dark closed night
+  return dayLightRaw();
+}
+function dayLightRaw() {
   const t = S.dayT;
   // Dawn and dusk are long and soft, so night never falls all at once
   const soft = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -6064,6 +6202,7 @@ function dayLight() {
 }
 function updateDay(dt) {
   if (!dayOn() || !$('dayOverlay').hidden) return;
+  if (CALM) { const b0 = S.dayT; S.dayT += dt; if (b0 < 105 && S.dayT >= 105) orderNextT = 5; /* one special order a day, as in simple mode */ if (S.dayT >= DAY_LEN) { endDay(); claimSummary(false); newDay(); } return; }
   const before = S.dayT; S.dayT += dt; const t = S.dayT;
   const crossed = x => before < x && t >= x;
   if (crossed(48)) { sfx.full(); toast('⏰ ¡Hora punta en 12 segundos! Llena el mostrador'); }
@@ -6083,15 +6222,18 @@ function closeShop() {
   ORDER = null; EV.left = 0; EV.kind = null;
 }
 function endDay() {
-  closeShop();
+  if (!CALM) closeShop();
   const td = S.today, total = td.served + td.angry, ratio = total ? td.served / total : 1;
-  const medal = S.dayClosed ? null : ratio >= .95 && (S.dayPeak || 0) < 75 ? 'gold' : ratio >= .85 ? 'silver' : 'bronze';
-  const bonus = medal ? Math.round(td.sales * MEDALS[medal].pct) : 0;
+  const real = S.dayClosed ? null : ratio >= .95 && (S.dayPeak || 0) < 75 ? 'gold' : ratio >= .85 ? 'silver' : 'bronze';
+  const medal = CALM ? 'gold' : real; // calm: nobody sees the day end, so the medal missions never get stuck
+  const bonus = real ? Math.round(td.sales * MEDALS[real].pct) : 0;
+  if (CALM) S.meta.rushes = (S.meta.rushes || 0) + 1;
   S.meta.days = (S.meta.days || 0) + 1;
   if (medal === 'gold') S.meta.golds = (S.meta.golds || 0) + 1;
   if (medal) addXP({ gold: 100, silver: 60, bronze: 30 }[medal]);
   S.pendingSum = { n: S.dayN, served: td.served, angry: td.angry, sales: td.sales, medal, bonus, closed: !!S.dayClosed };
-  sfx.mission(); save(); showSummary();
+  if (!CALM) sfx.mission();
+  save(); if (!CALM) showSummary();
 }
 function showSummary() {
   const d = S.pendingSum; if (!d) return;
@@ -6099,7 +6241,7 @@ function showSummary() {
   $('dayMedal').textContent = d.medal ? MEDALS[d.medal].icon : '🔒';
   $('dayTitle').textContent = d.medal ? `Medalla de ${MEDALS[d.medal].name.toLowerCase()}` : 'Tienda cerrada antes de tiempo';
   $('dayStats').innerHTML = `<span>😊 Clientes atendidos</span><b>${fmt(d.served)}</b><span>😡 Enfadados</span><b>${fmt(d.angry)}</b><span>💵 Ventas del día</span><b>${fmt(d.sales)}</b><span>${d.medal ? MEDALS[d.medal].icon : '🔒'} Premio por medalla</span><b>${d.medal ? '+' + fmt(d.bonus) : 'sin premio'}</b>`;
-  $('dayHint').textContent = d.medal === 'gold' ? '¡Día perfecto! Casi nadie se ha enfadado.' : d.medal === 'silver' ? 'Para el oro: que casi nadie se vaya enfadado y no pases del 75% de enfado.' : d.medal ? 'Para la plata: que se enfaden menos de 15 de cada 100 clientes.' : 'Mañana el enfado vuelve a empezar desde cero.';
+  $('dayHint').textContent = d.medal === 'gold' ? '¡Día perfecto! Casi nadie se ha ido sin comprar.' : d.medal === 'silver' ? 'Para el oro: que casi nadie se vaya sin comprar.' : d.medal ? 'Para la plata: que se vayan sin comprar menos de 15 de cada 100 clientes.' : 'Mañana empieza otro día.';
   $('dayAd').hidden = true; // off since 12 nov 2026: only 17% took it (PostHog), it was the most ignored ad
   $('dayOverlay').hidden = false;
 }
@@ -6108,7 +6250,7 @@ function claimSummary(extra) {
   const v = d.bonus + (extra ? d.sales : 0);
   S.pendingSum = null; $('dayOverlay').hidden = true; last = performance.now();
   if (v > 0) { addCoins(v); flyCoins(P.x, 1.5, P.z, 10); burst(P.x, 2.2, P.z, '+' + fmt(v)); sfx.coin(); }
-  toast('🌙 Es de noche: la tienda está cerrada. Aprovecha para construir y limpiar');
+  if (!CALM) toast('🌙 Es de noche: la tienda está cerrada. Aprovecha para construir y limpiar');
   save();
 }
 function newDay() {
@@ -6116,7 +6258,8 @@ function newDay() {
   S.today = { served: 0, angry: 0, sales: 0 };
   if (S.pendingSum) claimSummary(false);
   EV.next = (SIMPLE ? 200 : 70) + Math.random() * 90;
-  sfx.bell(); toast(`☀️ Día ${S.dayN}: ¡la tienda abre!`); save();
+  if (!CALM) { sfx.bell(); toast(`☀️ Día ${S.dayN}: ¡la tienda abre!`); }
+  save();
 }
 $('dayOk').addEventListener('click', () => claimSummary(false));
 $('dayAd').addEventListener('click', () => { $('dayOverlay').hidden = true; showAd(() => claimSummary(true), 'dia'); });
@@ -6137,7 +6280,7 @@ function frame(now) {
   if (creatorOn) creatorView(dt);
   else if (!S.over && $('dayOverlay').hidden && $('tutOverlay').hidden && $('decOverlay').hidden && $('sceneOverlay').hidden && $('surveyOverlay').hidden && $('albumOverlay').hidden && $('decorOverlay').hidden && $('weekOverlay').hidden && $('lawOverlay').hidden && $('staffOverlay').hidden && $('filmOverlay').hidden && $('xmasOverlay').hidden && !helpOpen()) {
     S.meta.playT = (S.meta.playT || 0) + dt; update(dt); updateDay(dt); updateMood(dt); updateExtras(dt); updateTrouble(dt); updateChores(dt); updateIncome(dt); updateTown(dt); updateGrid(); updateStorm(dt); xmasPlay(dt); }
-  gfxTick(now, dt); updateXmas(dt); renderer.render(scene, camera); updateLabels(dt);
+  gfxTick(now, dt); updateXmas(dt); lookRender(); updateLabels(dt);
   uiT += dt; if (uiT > .25) { uiT = 0; refreshWorld(); checkMission(); renderMood(); renderDaily(); renderWorks(); renderStalls(); renderZone(); renderTrouble(); renderTown(); renderStory(); renderExtras(); tidyHud(); renderTips(); renderHelp(); checkSurvey(); checkXmas(); }
   saveT += dt; if (saveT > 4) { saveT = 0; saveCleared(); save(); }
 }
@@ -6931,6 +7074,8 @@ pads.filter(p => p.kind === 'upg' && !p.ref.attr).reduce((byArea, p) => { const 
 function upgState(p) {
   const r = p.ref, l = S.lv[p.id];
   if (l >= r.max) return 'max';
+  // Calm mode: hiring the whole team already makes a zone run itself, so the manager would be a second way to do the same thing
+  if (CALM && r.manager) return 'hidden';
   if (r.needs && !isBuilt(r.needs)) return 'needs';
   const before = p.stall.list.slice(0, p.stall.list.indexOf(p)).filter(q => !q.ref.needs || isBuilt(q.ref.needs));
   return before.every(q => S.lv[q.id] > 0) ? 'open' : 'hidden';
@@ -6958,13 +7103,17 @@ function stallRows() {
   const rows = pad.list.map(p => {
     const st = upgState(p), r = p.ref, l = S.lv[p.id], info = padInfo(p);
     const lvl = r.max > 1 ? ` · Nv ${l}/${r.max}` : '';
+    if (CALM && r.manager && !l) return ''; // not offered in calm mode, not even as «coming soon»
     if (st === 'hidden') { if (teased) { hidden++; return ''; } teased = true; return `<div class="prow locked"><span class="pi">🔒</span><span class="pt2"><b>Mejora nueva</b>Aparece cuando compres las de arriba</span></div>`; }
     if (st === 'needs') { const need = [...TOWN, ...SPECIAL, ...BUILDS].find(b => b.id === r.needs); return `<div class="prow locked"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}</b>${upgDesc(p)}<br><small>🔒 Necesita: ${need ? need.name : 'otro edificio'}</small></span></div>`; }
     if (st === 'max') return `<div class="prow done"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}</b>${upgDesc(p)}<br><small>¡Al máximo!</small></span><button disabled>Máx</button></div>`;
     const c = upgCost(p);
     return `<div class="prow"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}${l ? '' : ' · ✨ ¡Nueva!'}</b>${upgDesc(p)}</span><button data-upg="${p.id}" ${S.coins < c ? 'disabled' : ''}><span class="coin"></span>${fmt(c)}</button></div>`;
   }).join('');
-  return rows + (hidden ? `<div class="prow locked"><span class="pi">❔</span><span class="pt2"><b>Y ${hidden} ${hidden > 1 ? 'mejoras más' : 'mejora más'} por descubrir</b></span></div>` : '');
+  const a = pad.ref.area, left = autoLeft(a);
+  const head = zoneAuto(a) ? `<div class="prow done"><span class="pi">✅</span><span class="pt2"><b>Esta zona ya va sola</b>Vende y cobra sin ti: puedes irte a otra zona</span></div>`
+    : left ? `<div class="prow"><span class="pi">🤖</span><span class="pt2"><b>Haz que vaya sola</b>Contrata a todos sus trabajadores (cajeras, ayudantes, repartidores): faltan ${left} ${left > 1 ? 'mejoras' : 'mejora'}</span></div>` : '';
+  return head + rows + (hidden ? `<div class="prow locked"><span class="pi">❔</span><span class="pt2"><b>Y ${hidden} ${hidden > 1 ? 'mejoras más' : 'mejora más'} por descubrir</b></span></div>` : '');
 }
 $('panelList').addEventListener('click', e => {
   const b = e.target.closest('button[data-upg]'); if (!b || b.disabled) return;
@@ -6974,7 +7123,26 @@ $('panelList').addEventListener('click', e => {
   completePad(p); stat('mejora', { mejora: p.id, nivel: S.lv[p.id] });
   $('panelList')._h = ''; openPanel('stall');
 });
+// v62: a zone whose workers (cashiers, harvesters, carriers) are all maxed runs on its own:
+// its customers never get tired and what they pay goes straight to the wallet.
+const AUTO = new Set(); let autoInit = false;
+const zoneWorkers = a => { const st = STALLS.find(s => s.ref.area === a); return st ? st.list.filter(p => p.ref.zoneWorker || p.id.startsWith('cashier')) : []; };
+// Every cashier, and one helper per field and the full crew of carriers (the extra speed levels are not needed)
+const autoNeed = p => p.ref.zoneWorker ? Math.min(p.ref.max, zoneCap(p.ref.zoneWorker, p.ref.area || 1)) : p.ref.max;
+const zoneAuto = a => AUTO.has(a || 1) || managed(a); // a manager hired before calm mode also counts
+const autoLeft = a => zoneWorkers(a).reduce((n, p) => n + Math.max(0, autoNeed(p) - S.lv[p.id]), 0);
+function updateAuto() {
+  STALLS.forEach(st => {
+    const a = st.ref.area, w = zoneWorkers(a), on = w.length > 0 && areaOpen(a) && w.every(p => S.lv[p.id] >= autoNeed(p));
+    if (on === AUTO.has(a)) return;
+    if (!on) { AUTO.delete(a); return; }
+    AUTO.add(a);
+    if (autoInit) { sfx.mission(); toast(`✅ ¡Esta zona ya va sola! Vende y cobra sin ti`); stat('zona_sola', { zona: a }); }
+  });
+  autoInit = true;
+}
 function renderStalls() {
+  updateAuto();
   if (stallShown && (!P.padOn || P.padOn.id !== stallShown)) stallShown = null;
   STALLS.forEach(s => { s.kiosk.visible = s.g.visible; });
 }
@@ -7088,7 +7256,7 @@ function endTrouble(t) {
 function eventBusy() { return TROUBLES.length > 0 || thieves.length > 0 || !!ORDER || !!(xmasP && xmasP.order); }
 function updateTrouble(dt) {
   const zones = Object.keys(AREAS).filter(a => areaOpen(+a)).length;
-  if (S.tut >= 3 && S.mission >= 6) {
+  if (!CALM && S.tut >= 3 && S.mission >= 6) {
     troubleT -= dt;
     if (troubleT <= 0) { if (eventBusy()) troubleT = 20; else { troubleT = (SIMPLE ? 360 : 80) + Math.random() * (SIMPLE ? 180 : 50); startTrouble(); } }
   }
@@ -7138,7 +7306,7 @@ function renderTrouble() {
 // and cleans a pen by standing a moment on its ring. A dry field grows at a third of the speed and a dirty pen makes half; nothing stops.
 if (!S.water || typeof S.water !== 'object') S.water = {};
 if (!S.dirt || typeof S.dirt !== 'object') S.dirt = {};
-const choresOn = () => S.tut >= 3 && S.mission >= 5;
+const choresOn = () => !CALM && S.tut >= 3 && S.mission >= 5;
 const waterSecs = () => (SIMPLE ? 480 : 210) * (1 + .08 * S.lv.water);
 // Watering is off in the simple mode: nobody understood it (12 nov 2026). The code stays for later
 const waterOn = () => !SIMPLE && choresOn();
@@ -9032,7 +9200,7 @@ function santaArrive() {
 }
 function santaLeave(done) {
   const p = xmasP.santa; p.g.visible = false; puff(p.g.position.x, 1, p.g.position.z, 0xffffff, 16, 1.5, 3); xmasP.order = null; xmasP.wait = 170 + Math.random() * 80;
-  if (!done) { toast('🎅 Papá Noel se ha ido. ¡Volverá con otro pedido!'); stat('papa_noel', { accion: 'se_va' }); return; }
+  if (!done) { if (!CALM) toast('🎅 Papá Noel se ha ido. ¡Volverá con otro pedido!'); stat('papa_noel', { accion: 'se_va' }); return; }
   const v = Math.max(1, incMin(2 + xmasP.worth * .5)); addCoins(v); giveStars(1); flyCoins(P.x, 1.5, P.z, 14); sfx.mission(); burst(P.x, 2.3, P.z, '🎅 +' + fmt(v));
   toast(`🎅 ¡Jo, jo, jo! +${fmt(v)} monedas y ⭐ 1`); const prize = Math.random(); if (prize < .35) setTimeout(() => collectFind('navidad'), 2400); else if (prize < .6) setTimeout(giveDecor, 2400);
   stat('papa_noel', { accion: 'cumplido' }); save();
@@ -9195,7 +9363,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && !$('pauseOverlay').hidden) pauseOff();
 });
 // The guide and the shopping list stop the game too, so it can be read calmly (34-loop.js)
-function helpOpen() { return !$('pauseOverlay').hidden || !$('titleOverlay').hidden || (!$('panelOverlay').hidden && (panelKind === 'help' || panelKind === 'buy' || panelKind === 'anger')); }
+function helpOpen() { return window.adBusy || !$('pauseOverlay').hidden || !$('titleOverlay').hidden || (!$('panelOverlay').hidden && (panelKind === 'help' || panelKind === 'buy' || panelKind === 'anger')); }
 
 /* ---------- 🛒 What can be bought now ---------- */
 function buyWhat(p) {
@@ -9243,8 +9411,7 @@ const HELP = [
   ['🛠️', 'Mejoras y ayudantes', 'Cajeras, cesta más grande, botas, ardillas que cosechan… se compran en el puesto «🛠️ Mejoras» de cada zona (el del toldo de rayas rojas). Písalo y toca el precio de lo que quieras.'],
   ['🚪', 'Zonas nuevas', 'Las verjas también tienen su círculo con precio. Algunas zonas nuevas están llenas de basura: bárrela andando por encima y vacía el saco en el contenedor 🗑️. Limpia, ya se puede construir.'],
   ['🧭', 'Si no sabes qué hacer', 'Sigue la flecha: te lleva a tu misión (la pastilla de arriba). Si queda fuera de la pantalla, sale una flecha en el borde. El botón 🛒 de la derecha te enseña todo lo que puedes comprar: toca «📍 Ir».'],
-  ['😠', 'El enfado', 'Sube cuando los clientes esperan: porque no hay lo que quieren en el mostrador o porque nadie les cobra. Debajo de la barra pone qué lo está subiendo; tócala para verlo entero. Al 100 % pierdes el dinero del día.'],
-  ['🧑‍💼', 'Encargado', 'Es la última mejora del puesto 🛠️ de cada zona: cuando has comprado todo lo demás, puedes contratar un encargado: esa zona cobra sola, el dinero va a tu cartera y no se avería ni se ensucia.'],
+  ['✅', 'Zonas que van solas', 'Si un cliente espera demasiado, se va sin comprar: nada más. Cuando contratas a todos los trabajadores de una zona (cajeras, ayudantes y repartidores), esa zona vende y cobra sola y puedes olvidarte de ella. En el puesto 🛠️ pone cuántas mejoras faltan.'],
   ['🎥', 'La cámara', 'El botón de la cámara cambia entre 4 vistas: normal, cerca, desde arriba y todo el mapa. 🔄 gira la vista.'],
   ['⏸️', 'Pausa', 'El botón ⏸️ para el juego. Si sales de la app, se pausa solo.'],
   ['🎁', 'Volver cada día', 'Cada día hay 3 misiones nuevas con cofre, y el cofre 🎁 de arriba vale más cuantos más días seguidos juegues.'],
