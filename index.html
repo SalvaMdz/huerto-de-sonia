@@ -545,6 +545,10 @@ button.chip { pointer-events: auto; border: 0; cursor: pointer; background: var(
 .titlebox .slot button { font-size: .95rem; padding: 6px 10px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); flex: 0 0 auto; }
 .titlebox .slot button.del { background: #f3e6cf; padding: 6px 8px; }
 .titlebox .slot button.danger { background: var(--red); color: var(--cream); }
+.titlelang { display: flex; gap: 8px; justify-content: center; }
+.titlelang[hidden] { display: none; }
+.titlebox .titlelang button { flex: 1; font-size: 1rem; padding: 7px 10px; background: #f3e6cf; opacity: .75; box-shadow: 0 2px 0 var(--ink); }
+.titlebox .titlelang button.on { background: var(--gold); opacity: 1; }
 .titlever { color: #fff8e7; font-weight: 800; opacity: .8; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 body.titleon .hud, body.titleon #hint, body.titleon #banner, body.titleon #labels { visibility: hidden; }
 body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hidden; }
@@ -822,6 +826,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
       <div class="slots" id="titleSlotList"></div>
       <button class="ghost" id="titleBack">⬅️ Volver</button>
     </div>
+    <div class="titlelang" id="titleLang" hidden><button data-lang="es">🇪🇸 Español</button><button data-lang="en">🇬🇧 English</button></div>
     <small class="titlever" id="titleVer"></small>
     <a class="titlepriv" href="privacidad.html" target="_blank" rel="noopener">Privacidad</a>
   </div>
@@ -1506,6 +1511,10 @@ button.chip { pointer-events: auto; border: 0; cursor: pointer; background: var(
 .titlebox .slot button { font-size: .95rem; padding: 6px 10px; border-width: 2px; box-shadow: 0 2px 0 var(--ink); flex: 0 0 auto; }
 .titlebox .slot button.del { background: #f3e6cf; padding: 6px 8px; }
 .titlebox .slot button.danger { background: var(--red); color: var(--cream); }
+.titlelang { display: flex; gap: 8px; justify-content: center; }
+.titlelang[hidden] { display: none; }
+.titlebox .titlelang button { flex: 1; font-size: 1rem; padding: 7px 10px; background: #f3e6cf; opacity: .75; box-shadow: 0 2px 0 var(--ink); }
+.titlebox .titlelang button.on { background: var(--gold); opacity: 1; }
 .titlever { color: #fff8e7; font-weight: 800; opacity: .8; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 body.titleon .hud, body.titleon #hint, body.titleon #banner, body.titleon #labels { visibility: hidden; }
 body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hidden; }
@@ -1783,6 +1792,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
       <div class="slots" id="titleSlotList"></div>
       <button class="ghost" id="titleBack">⬅️ Back</button>
     </div>
+    <div class="titlelang" id="titleLang" hidden><button data-lang="es">🇪🇸 Español</button><button data-lang="en">🇬🇧 English</button></div>
     <small class="titlever" id="titleVer"></small>
     <a class="titlepriv" href="privacidad.html" target="_blank" rel="noopener">Privacy</a>
   </div>
@@ -2310,8 +2320,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '66';
-const BUILD_DATE = '10/12/2026 19:16';
+const GAME_VERSION = '67';
+const BUILD_DATE = '10/12/2026 22:11';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -10588,6 +10598,16 @@ $('titleSlotList').addEventListener('click', e => {
   if (n === SLOT) { leaving = true; reloadGame(); return; }
   slotDel = 0; renderSlots();
 });
+// Idioma en la pantalla de inicio (solo en la web, que lleva los dos)
+$('titleLang').hidden = !window.GAME_LANG;
+$('titleLang').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === window.GAME_LANG));
+$('titleLang').addEventListener('click', e => {
+  const l = e.target.closest('button')?.dataset.lang;
+  if (!l || l === window.GAME_LANG) return;
+  sfx.drop();
+  try { localStorage.setItem('huerto-lang', l); } catch (err) {}
+  location.href = location.pathname;
+});
 $('titleBtn').addEventListener('click', () => { sfx.drop(); openTitle(); });
 if (TITLE_ON) openTitle();
 
@@ -11107,8 +11127,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '66';
-const BUILD_DATE = '10/12/2026 19:16';
+const GAME_VERSION = '67';
+const BUILD_DATE = '10/12/2026 22:11';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -19384,6 +19404,16 @@ $('titleSlotList').addEventListener('click', e => {
   stat('partida_borrada', { hueco: n });
   if (n === SLOT) { leaving = true; reloadGame(); return; }
   slotDel = 0; renderSlots();
+});
+// Idioma en la pantalla de inicio (solo en la web, que lleva los dos)
+$('titleLang').hidden = !window.GAME_LANG;
+$('titleLang').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === window.GAME_LANG));
+$('titleLang').addEventListener('click', e => {
+  const l = e.target.closest('button')?.dataset.lang;
+  if (!l || l === window.GAME_LANG) return;
+  sfx.drop();
+  try { localStorage.setItem('huerto-lang', l); } catch (err) {}
+  location.href = location.pathname;
 });
 $('titleBtn').addEventListener('click', () => { sfx.drop(); openTitle(); });
 if (TITLE_ON) openTitle();
