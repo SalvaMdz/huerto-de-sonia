@@ -7,6 +7,9 @@
 <link rel="icon" type="image/png" sizes="64x64" href="icon-64.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <meta name="theme-color" content="#7fcff5">
+<!-- Google AdSense, rewarded ads (Ad Placement API). data-adbreak-test="on" = TEST MODE: remove it once H5 Games Ads is approved -->
+<script async data-adbreak-test="on" data-ad-frequency-hint="30s" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1982580363686810" crossorigin="anonymous"></script>
+<script>window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { adsbygoogle.push(o); };</script>
 </head>
 <body>
 <title>Sprouty Town</title>
@@ -617,8 +620,9 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 .banner { display: none !important; }
 .padlabel:not(.near) .nm { display: none; }
 .hint .hand { margin-right: 4px; }
-/* Survey prize line (12 nov 2026): a written comment earns the unique 🏅 outfit, so it must stand out */
-.survey .surveyprize { background: #fff3c4; border: 2px solid #f0c64a; border-radius: 12px; padding: 6px 10px; font-weight: 800; color: #6b4426; margin: 6px 0; }
+
+/* Privacy link on the title screen */
+.titlepriv { display: block; margin-top: 6px; color: #fff8e7; opacity: .7; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 </style>
 
 <div id="game"></div>
@@ -704,14 +708,14 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 <div class="overlay" id="adOverlay" hidden>
   <div class="adbox" id="adOffer">
     <h3>📺 Anuncios con premio</h3>
-    <p>Elige tu premio: cobrar el doble durante 5 minutos, o que todos tus campos queden listos para cosechar.</p>
+    <p>Elige tu premio: cobrar el doble durante 3 minutos, o que todos tus campos queden listos para cosechar.</p>
     <button id="adWatch">📺 Ver anuncio: ganancias ×2</button>
     <button id="adGrow">🌱 Ver anuncio: todo crece ya</button>
     <button class="ghost" id="adCancel">Ahora no</button>
   </div>
   <div class="adbox" id="adPlaying" hidden>
     <h3>Anuncio</h3>
-    <p>Aquí se verá un anuncio de verdad cuando el juego sea una app. Esto es una simulación.</p>
+    <p id="adMsg">Cargando el anuncio…</p>
     <div class="count" id="adCount">3</div>
   </div>
 </div>
@@ -815,6 +819,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
       <button class="ghost" id="titleBack">⬅️ Volver</button>
     </div>
     <small class="titlever" id="titleVer"></small>
+    <a class="titlepriv" href="privacidad.html" target="_blank" rel="noopener">Privacidad</a>
   </div>
 </div>
 <div class="edgearrow" id="edgeArrow" hidden><span>➤</span></div>
@@ -852,11 +857,10 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 </div>
 <div class="overlay" id="surveyOverlay" hidden>
   <div class="adbox panel survey">
-    <h3 id="surveyTitle">📋 ¡Nos ayudas con esto?</h3>
-    <p id="surveyIntro">Eres de los primeros en probar el juego. Son 5 toques y el juego sigue justo donde estabas.</p>
-    <p class="surveyprize">✍️ Si escribes un comentario abajo, te llevas un traje <b>único</b>: 🏅 Probador de oro</p>
+    <h3>📋 ¡Nos ayudas con esto?</h3>
+    <p>Eres de los primeros en probar el juego. Son 5 toques y el juego sigue justo donde estabas.</p>
     <div id="surveyQs"></div>
-    <textarea id="surveyText" rows="3" maxlength="800" placeholder="✍️ Escribe aquí y gana el traje 🏅 Probador de oro: ¿qué cambiarías o añadirías?"></textarea>
+    <textarea id="surveyText" rows="2" maxlength="800" placeholder="Si quieres: ¿qué cambiarías o añadirías?"></textarea>
     <button id="surveySend" disabled>Faltan 5 respuestas</button>
   </div>
 </div>
@@ -1030,10 +1034,7 @@ const GFX = (() => {
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   const auto = !phone ? 2 : ios ? 1 : ((navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 4) ? 0 : 1;
   const tier = forced !== undefined ? forced : saved !== null ? Math.min(+saved, auto) : auto;
-  // New look on trial (12 nov 2026): only with ?graficos=nuevos (remembered on this phone; ?graficos=viejos goes back)
-  const gq = new URLSearchParams(location.search).get('graficos'); let v2 = false;
-  try { if (gq === 'nuevos') localStorage.setItem('huerto-graficos', '2'); if (gq === 'viejos') localStorage.removeItem('huerto-graficos'); v2 = localStorage.getItem('huerto-graficos') === '2'; } catch (e) { v2 = gq === 'nuevos'; }
-  return { v2, tier, forced: forced !== undefined, pr: [1.25, 1.5, 2][tier], shadow: [1024, 1536, 2048][tier], shadowEvery: [3, 2, 1][tier], uT: { value: 0 }, uDay: { value: 1 }, uSnow: { value: 0 } };
+  return { tier, forced: forced !== undefined, pr: [1.25, 1.5, 2][tier], shadow: [1024, 1536, 2048][tier], shadowEvery: [3, 2, 1][tier], uT: { value: 0 }, uDay: { value: 1 }, uSnow: { value: 0 } };
 })();
 // The look of the game lives here, in a few shader lines shared by every solid thing, so it weighs nothing to download:
 // soft shade where things meet the ground, patchy ground color, drifting cloud shadows, rim light, water, wind and color curve.
@@ -1042,10 +1043,7 @@ float gN(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
   float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453), b=fract(sin(dot(i+vec2(1.,0.),vec2(127.1,311.7)))*43758.5453),
         c=fract(sin(dot(i+vec2(0.,1.),vec2(127.1,311.7)))*43758.5453), d=fract(sin(dot(i+vec2(1.,1.),vec2(127.1,311.7)))*43758.5453);
   return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }
-${GFX.v2
-  // New look: softer and less saturated, warm light, shadows lifted a little towards blue instead of going black
-  ? 'vec3 gGrade(vec3 c){ c*=vec3(.78,.76,.72); c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); float gx=max(0.,c.g-max(c.r,c.b)); c.g-=gx*.28; c.r+=gx*.12; float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,1.13); c+=vec3(.012,.018,.04)*(1.-smoothstep(0.,.35,l)); c*=vec3(1.02,1.,.97); return c; }'
-  : 'vec3 gGrade(vec3 c){ c*=vec3(.76,.74,.7); c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); float gx=max(0.,c.g-max(c.r,c.b)); c.g-=gx*.2; c.r+=gx*.09; return mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.18); }'}
+vec3 gGrade(vec3 c){ c*=vec3(.76,.74,.7); c=clamp((c*(2.51*c+.03))/(c*(2.43*c+.59)+.14),0.,1.); float gx=max(0.,c.g-max(c.r,c.b)); c.g-=gx*.2; c.r+=gx*.09; return mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,1.18); }
 `;
 const GFX_SURFACE = `
 #ifdef WATER
@@ -1055,11 +1053,7 @@ const GFX_SURFACE = `
     totalEmissiveRadiance+=vec3(.85,.93,1.)*(pow(l1,7.)*.13+pow(l2,9.)*.07)*gDay*(1.-smoothstep(12.,34.,distance(cameraPosition,vGW))); }
 #else
   if(vGW.y<.14){ float v=(gN(vGW.xz*.13)-.5)*.3+(gN(vGW.xz*.9+7.)-.5)*.14+(gN(vGW.xz*3.4+3.)-.5)*.1; diffuseColor.rgb*=1.+v; diffuseColor.b*=1.-v*.3; }
-#ifdef V2
-  diffuseColor.rgb*=1.-.4*smoothstep(.04,.14,vGW.y)*(1.-smoothstep(.14,1.7,vGW.y));
-#else
   diffuseColor.rgb*=1.-.32*smoothstep(.06,.14,vGW.y)*(1.-smoothstep(.14,1.3,vGW.y));
-#endif
 #ifdef LEAFY
   { float n=gN(vGW.xz*3.1+vGW.y*2.3), k=gN(vGW.xz*7.3-vGW.y*5.); diffuseColor.rgb*=.66+n*.5+k*.24; }
 #endif
@@ -1068,7 +1062,6 @@ const GFX_SURFACE = `
 function gfxHook(shader) {
   shader.uniforms.gT = GFX.uT; shader.uniforms.gDay = GFX.uDay; shader.uniforms.gSnow = GFX.uSnow;
   const std = shader.fragmentShader.includes('<lights_physical_fragment>');
-  if (GFX.v2) shader.fragmentShader = '#define V2\n' + shader.fragmentShader;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vGW; uniform float gT;')
     .replace('#include <project_vertex>', `#if defined(WIND) && defined(USE_INSTANCING)
@@ -1084,7 +1077,7 @@ function gfxHook(shader) {
   const anchor = std ? '#include <lights_physical_fragment>' : '#include <specularmap_fragment>';
   // Fog moves before the color curve so faraway things melt into the sky; in the stock order it comes out too dark
   const extras = std && GFX.tier ? `gl_FragColor.rgb*=1.-.06*gDay*smoothstep(.5,.72,gN(vGW.xz*.035+vec2(gT*.018,gT*.007)));
-    gl_FragColor.rgb+=${GFX.v2 ? 'mix(diffuseColor.rgb,vec3(1.,.86,.62),.45)*pow(1.-saturate(dot(normal,normalize(vViewPosition))),2.6)*.3*gDay*step(.14,vGW.y)' : 'diffuseColor.rgb*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*.24*gDay'};` : '';
+    gl_FragColor.rgb+=diffuseColor.rgb*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*.24*gDay;` : '';
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', '#include <common>\n' + GFX_HEAD)
     .replace(anchor, GFX_SURFACE + `
@@ -1096,15 +1089,12 @@ function gfxHook(shader) {
     .replace('#include <fog_fragment>', '')
     .replace('#include <tonemapping_fragment>', extras + `
       #include <fog_fragment>
-      #ifdef V2
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.62,.74,.88),.16*smoothstep(36.,75.,distance(cameraPosition.xz,vGW.xz))*gDay);
-      #endif
       gl_FragColor.rgb=gGrade(gl_FragColor.rgb);`);
 }
 // Per-pixel lit material for everything solid. On low-end phones it becomes per-vertex light, which is much cheaper
 class LitMat extends (GFX.tier ? T.MeshStandardMaterial : T.MeshLambertMaterial) {
   constructor(p) {
-    const { roughness = .9, metalness = 0, ...rest } = p || {};
+    const { roughness = typeof LOOK !== 'undefined' && LOOK.toy ? .55 : .9, metalness = 0, ...rest } = p || {};
     super(GFX.tier ? { roughness, metalness, ...rest } : rest);
     this.onBeforeCompile = gfxHook;
   }
@@ -1208,9 +1198,9 @@ const ITEMS = {
 // Areas: 1 farm · 2 forest (north gate) · 3 meadow to clean (east gate) · 4 lake (west gate) · 5 town (south, always open)
 //        6 animal farm (west of the lake) · 7 sawmill woods (east of the meadow) · 8 fair (south of the town) · 9 pools (south of the fair)
 const PATCHES = [
-  { id: 'A', crop: 'tulip',      x: -4.4,  z: -2.6,  cols: 6, rows: 6, cost: 0,     regrow: 5,  area: 1 },
-  { id: 'B', crop: 'wheat',      x: 4.4,   z: -2.6,  cols: 6, rows: 6, cost: 100,   regrow: 7,  area: 1 },
-  { id: 'C', crop: 'pumpkin',    x: 4.8,   z: -10.2,  cols: 6, rows: 5, cost: 700,   regrow: 10, area: 1 },
+  { id: 'A', crop: 'tulip',      x: -3.3,  z: -2.6,  cols: 6, rows: 6, cost: 0,     regrow: 5,  area: 1 },
+  { id: 'B', crop: 'wheat',      x: 3.3,   z: -2.6,  cols: 6, rows: 6, cost: 100,   regrow: 7,  area: 1 },
+  { id: 'C', crop: 'pumpkin',    x: 0,     z: -9.2,  cols: 8, rows: 4, cost: 700,   regrow: 10, area: 1 },
   { id: 'D', crop: 'sunflower',  x: -4.2,  z: -19.6, cols: 6, rows: 5, cost: 4000,  regrow: 12, area: 2 },
   { id: 'E', crop: 'strawberry', x: 4.2,   z: -19.6, cols: 6, rows: 5, cost: 9000,  regrow: 14, area: 2 },
   { id: 'F', crop: 'apple',      x: 21.05, z: -8.1,  cols: 5, rows: 4, cost: 25000, regrow: 16, area: 3, sector: 0, spacing: 1.25 },
@@ -1221,7 +1211,7 @@ const PATCHES = [
 const PROCS = [
   { id: 'florist', name: 'Floristería',          input: 'tulip',      output: 'bouquet', x: -10.6, z: -2.6,  cost: 200,   time: .8,  body: 0xf7c6dc, roof: 0xd8487a, area: 1 },
   { id: 'mill',    name: 'Molino',               input: 'wheat',      output: 'bread',   x: 10.6,  z: -2.6,  cost: 600,   time: 1.2, body: 0xf3e3c3, roof: 0x9a5a35, area: 1 },
-  { id: 'kitchen', name: 'Cocina',               input: 'pumpkin',    output: 'pie',     x: 10.6,  z: -10.2,  cost: 2000,  time: 1.8, body: 0xfff1d6, roof: 0xd8402f, area: 1 },
+  { id: 'kitchen', name: 'Cocina',               input: 'pumpkin',    output: 'pie',     x: 10.6,  z: -9.2,  cost: 2000,  time: 1.8, body: 0xfff1d6, roof: 0xd8402f, area: 1 },
   { id: 'press',   name: 'Prensa de aceite',     input: 'sunflower',  output: 'oil',     x: -10.6, z: -19.6, cost: 7000,  time: 2.2, body: 0xe9d9a8, roof: 0x5f8f2a, area: 2 },
   { id: 'jam',     name: 'Fábrica de mermelada', input: 'strawberry', output: 'jam',     x: 10.6,  z: -19.6, cost: 15000, time: 2.6, body: 0xfde3e3, roof: 0xb81d3a, area: 2 },
   { id: 'cider',   name: 'Lagar',                input: 'apple',      output: 'juice',   x: 31.9,  z: -8.1,  cost: 45000, time: 3,   body: 0xe8d3b0, roof: 0x7a3f1f, area: 3, sector: 1 },
@@ -1323,8 +1313,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '64';
-const BUILD_DATE = '12/11/2026 13:30';
+const GAME_VERSION = '62';
+const BUILD_DATE = '10/12/2026 17:30';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -1392,8 +1382,6 @@ const OUTFITS = [
     look: { shirt: 0xf4f4f4, pants: 0xf4f4f4, hat: 'helmet', badge: true, boot: 0xd9dde3 } },
   { id: 'flower',  name: 'Florista',         icon: '🌸', text: 'Vestido rosa y corona de flores', need: 'Mira un anuncio', goal: 1, prog: () => 0, ad: true,
     look: { shirt: 0xf7c6dc, skirt: 0xf06aa8, pants: 'skin', hat: 'flowers', boot: 0xf06aa8 } },
-  { id: 'goldtester', name: 'Probador de oro', icon: '🏅', text: 'Chaqueta dorada y corona: solo para quien nos ayudó con un comentario', need: 'Escribe un comentario en una encuesta', goal: 1, prog: () => (S.meta.goldTester ? 1 : 0),
-    look: { shirt: 0xf6c445, pants: 0x2a2a30, hat: 'crown', badge: true, boot: 0x6b4426 } },
   { id: 'santa',   name: 'Papá Noel',         icon: '🎅', text: 'Traje rojo y gorro para el frío', need: 'Abre todo el calendario de Navidad', goal: 1, prog: () => (S.meta.santa ? 1 : 0),
     look: { shirt: 0xd8262f, pants: 0xd8262f, hat: 'beanie', hatColor: 0xd8262f, boot: 0x2a2a2a } },
 ];
@@ -1518,7 +1506,7 @@ MAPS.push({
           // The lorry does not travel with the tropical island by itself: without this it stood on the watermelon field
           truck: [-12.5, -40],
           'shop:farm': [-1.4, 4.2], 'spawn:farm': [-3, 21.2],
-          A: [-8.2, 16.6], B: [0.2, 16.6], C: [8.4, 16.6],
+          A: [-8, 16.6], B: [1.8, 16.6], C: [8.3, 16.6],
           florist: [9.6, 0, 3], mill: [9.6, 5.2, 3], kitchen: [9.6, 10.4, 3],
           bag: [-5, 2.6], boots: [-7.6, 2.6], sign: [-10.2, 2.6], helper: [-5, 5.4], carrier: [-7.6, 5.4], workers: [-10.2, 5.4],
           cashier: [-5, 8.2], cashier2: [-7.6, 8.2], dog: [-10.2, 8.2], patrol: [-5, 11], move: [-7.6, 11],
@@ -1591,8 +1579,8 @@ MAPS.push({
       pos: {
         'shop:farm': [-11, 3.2], 'spawn:farm': [-1, 29.6], 'shop:forest': [-7.8, -41],
         // Two fields with their workshop right below them, and the third by the kitchen
-        A: [-5.6, -9.6], B: [-14.2, -9.6], C: [10.6, 3.6],
-        florist: [-5.6, -3.4, 0], mill: [-14.2, -3.4, 0], kitchen: [10.6, 9.8, 2],
+        A: [-6.2, -9.6], B: [-13.4, -9.6], C: [10.6, 3.6],
+        florist: [-6.2, -3.4, 0], mill: [-13.4, -3.4, 0], kitchen: [10.6, 9.8, 2],
         move: [-16.2, 26.4], van: [-25.75, 4.6],
         // The neighbourhood behind the cinema's square
         house1: [5.2, 15.2], cafe: [9.4, 15.2], house2: [13.6, 15.2], park: [5.2, 19], house3: [9.4, 19], house4: [13.6, 19],
@@ -1675,7 +1663,8 @@ MAPS.push({
 // The code arrives as a link (?pruebas=CODE) or typed after tapping the menu card 5 times; only its fingerprint is kept here.
 const TESTER_KEY = 'huerto-sonia-probador', TESTER_HASH = '802f8d5977e82989df047982bdd24158dd48bd53d850023c81e96e40e91681bf';
 // The dev server opened from a phone at home (192.168.x.x) is always a tester: the code can't be checked there, browsers only allow it on secure sites
-const TESTER = /^192\.168\./.test(location.hostname) || (() => { try { return localStorage.getItem(TESTER_KEY) === TESTER_HASH; } catch { return false; } })();
+// ?normal=1 plays as an ordinary player (no infinite money), to feel the real game from the phone
+const TESTER = !/[?&]normal=1/.test(location.search) && /^192\.168\./.test(location.hostname) || !/[?&]normal=1/.test(location.search) && (() => { try { return localStorage.getItem(TESTER_KEY) === TESTER_HASH; } catch { return false; } })();
 const mapOpen = m => !m.beta || TESTER;
 async function tryTesterCode(code) {
   const norm = String(code || '').trim().toUpperCase();
@@ -1716,15 +1705,6 @@ const zoneCap = (kind, a) => kind === 'helper' ? Math.max(2, PATCHES.filter(p =>
   if (builds().length) UPGRADES['carrier_' + a] = { name: 'Repartidor', icon: '📦', x: 0, z: 0, max: zoneCap('carrier', a) + 3, cost: l => Math.round(cheap(builds()) * .5 * 2.4 ** l), area: a, zoneWorker: 'carrier' };
 });
 UPGRADES.helper.zoneWorker = 'helper'; UPGRADES.carrier.zoneWorker = 'carrier';
-// The zone manager (12 nov 2026, «I want to forget about a zone and work on the others»): once hired, that zone runs itself.
-// Its tills charge on their own, the banknotes go straight to your coins, nothing breaks down there and its pens stay clean
-[...new Set([...PATCHES, ...PROCS, ...ANIMALS].map(o => o.area || 1))].forEach(a => {
-  const worth = () => [...PATCHES, ...PROCS, ...ANIMALS].filter(o => (o.area || 1) === a).reduce((t, o) => t + (o.cost || 0), 0);
-  UPGRADES['manager_' + a] = { name: 'Encargado', icon: '🧑‍💼', x: 0, z: 0, max: 1, cost: () => Math.round(Math.max(3000, worth() * 1.5) / 100) * 100, area: a, manager: true };
-});
-// Extra systems show up little by little (12 nov 2026, «too much at once»): from this player level
-const lvlOn = n => (S.meta.level || 1) >= n;
-const managed = a => (S.lv['manager_' + (a || 1)] || 0) > 0;
 
 const fresh = () => ({
   coins: 0, earned: 0, lv: Object.fromEntries(Object.keys(UPGRADES).map(k => [k, 0])),
@@ -1915,6 +1895,8 @@ const decFx = k => (DEC.fx[k] || 0) > 0;
 // v60 «modo sencillo» (friends: «super abrumador»): morale, trust, daily decisions, laws, the bank loan and the team are switched off.
 // The code stays, so any of them can come back by setting SIMPLE to false.
 const SIMPLE = true;
+// v62 (encuesta de Tomás: «todo se rompe super rápido, más que relajar estresa»): nada se rompe ni se ensucia, sin ladrones y sin enfado que acabe la partida
+const CALM = true;
 const playOn = () => S.tut >= 3 && S.mission >= 4;
 const townOn = () => !SIMPLE && playOn();
 const decPriceF = () => decFx('price') ? 1.25 : 1;
@@ -1960,7 +1942,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 /* ================= Sound ================= */
 let actx = null;
 function beep(freq, dur = .08, type = 'square', vol = .045, slide = 0) {
-  if (!S.sound) return;
+  if (!S.sound || window.adBusy) return; // quiet while an ad plays
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
@@ -1997,9 +1979,9 @@ const scene = new T.Scene();
 scene.background = new T.Color(THEME.sky);
 scene.fog = new T.Fog(THEME.sky, 38, 72);
 const camera = new T.PerspectiveCamera(42, 1, 1, 140);
-const LIGHT = GFX.v2 ? { hemi: .85, sun: 1.45 } : { hemi: .7, sun: 1.6 };
-const hemi = new T.HemisphereLight(GFX.v2 ? 0xcfe4ff : 0xd4eaff, GFX.v2 ? 0xb8a070 : 0xa89a5c, LIGHT.hemi); scene.add(hemi);
-const sun = new T.DirectionalLight(GFX.v2 ? 0xffe2b0 : 0xffecc8, LIGHT.sun);
+const LIGHT = { hemi: .7, sun: 1.6 };
+const hemi = new T.HemisphereLight(0xd4eaff, 0xa89a5c, LIGHT.hemi); scene.add(hemi);
+const sun = new T.DirectionalLight(0xffecc8, LIGHT.sun);
 sun.castShadow = true; sun.shadow.mapSize.set(GFX.shadow, GFX.shadow);
 Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
@@ -2122,6 +2104,94 @@ function sunFollow(x, z) {
   sun.target.position.copy(sunO); sun.position.copy(sunO).addScaledVector(sunDir, 17);
 }
 
+/* ---------- Look experiments (only with ?look=…) ---------- */
+// juguete: rounded edges, smoother round shapes and a soft plastic shine, like toys.
+// dibujo:  dark outlines around everything, like a cartoon.
+// maqueta: soft shade where things meet, blurred top and bottom of the screen and darker corners, like a miniature model.
+// todo:    the three together. Without ?look the game looks exactly as before.
+const LOOK = (() => {
+  const q = new URLSearchParams(location.search).get('look') || '';
+  const all = q === 'todo';
+  return { id: q, toy: all || q === 'juguete', line: all || q === 'dibujo', mini: all || q === 'maqueta' };
+})();
+
+if (LOOK.toy) {
+  // Boxes get rounded edges: the classic trick of pushing an odd-segmented box out from a smaller inner box
+  const Box = T.BoxGeometry;
+  T.BoxGeometry = class extends Box {
+    constructor(w = 1, h = 1, d = 1) {
+      const r = Math.min(.1, Math.min(w, h, d) * .2), seg = 5;
+      super(1, 1, 1, seg, seg, seg);
+      if (r < .012) { this.scale(w, h, d); return; }
+      const p = this.attributes.position.array, n = this.attributes.normal.array, half = .5 / seg;
+      const inner = [w / 2 - r, h / 2 - r, d / 2 - r], v = new T.Vector3();
+      for (let i = 0; i < p.length; i += 3) {
+        v.set(p[i] - Math.sign(p[i]) * half, p[i + 1] - Math.sign(p[i + 1]) * half, p[i + 2] - Math.sign(p[i + 2]) * half).normalize();
+        for (let k = 0; k < 3; k++) { p[i + k] = inner[k] * Math.sign(p[i + k]) + v.getComponent(k) * r; n[i + k] = v.getComponent(k); }
+      }
+    }
+  };
+  // Round things get more sides, and bushes and treetops become smooth balls instead of crystals
+  const Cyl = T.CylinderGeometry;
+  T.CylinderGeometry = class extends Cyl { constructor(a, b, h, s = 8, hs, open, ...rest) { super(a, b, h, s >= 6 ? Math.max(s, 14) : s, hs, open, ...rest); } }; // 3–5 sides are roofs and prisms: they stay
+  const Ico = T.IcosahedronGeometry;
+  T.IcosahedronGeometry = class extends Ico { constructor(r, detail = 0) { super(r, Math.max(detail, 1)); } };
+  const Sph = T.SphereGeometry;
+  T.SphereGeometry = class extends Sph { constructor(r, ws = 8, hs = 6, ...rest) { super(r, Math.max(ws, 16), Math.max(hs, 12), ...rest); } };
+}
+
+// Post pass: the scene is drawn into a picture with its depth, then one full-screen shader adds lines, shade and blur
+const LOOK_POST = LOOK.line || LOOK.mini ? (() => {
+  const rt = new T.WebGLRenderTarget(2, 2, { depthBuffer: true });
+  rt.texture.encoding = T.sRGBEncoding; // the scene writes finished colors; the pass works on them as they are
+  rt.depthTexture = new T.DepthTexture(2, 2); rt.depthTexture.type = T.UnsignedIntType;
+  const mat = new T.ShaderMaterial({
+    depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { tC: { value: rt.texture }, tD: { value: rt.depthTexture }, px: { value: new T.Vector2() }, uLine: { value: LOOK.line ? 1 : 0 }, uMini: { value: LOOK.mini ? 1 : 0 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }',
+    fragmentShader: `varying vec2 vUv; uniform sampler2D tC, tD; uniform vec2 px; uniform float uLine, uMini;
+      const float N=1., F=140.;
+      float lin(vec2 uv){ float z=texture2D(tD,uv).x*2.-1.; return 2.*N*F/(F+N-z*(F-N)); }
+      void main(){
+        vec2 uv=vUv; float d0=lin(uv); vec3 c;
+        if(uMini>0.){
+          // Tilt-shift: sharp band where Sonia walks, softly blurred above and below
+          float k=smoothstep(.1,.48,abs(uv.y-.55))*uMini; c=vec3(0.);
+          for(int i=0;i<12;i++){ float a=float(i)*2.39996, r=sqrt((float(i)+.5)/12.); c+=texture2D(tC,uv+vec2(cos(a),sin(a))*r*k*px*7.).rgb; }
+          c/=12.;
+          // Soft shade in corners and where things meet the ground, from the depth picture
+          float occ=0., rad=clamp(26./d0,1.5,9.);
+          for(int i=0;i<8;i++){ float a=float(i)*.785+.4; vec2 o=vec2(cos(a),sin(a))*px*rad*(1.+mod(float(i),2.));
+            float df=d0-lin(uv+o); occ+=smoothstep(.04,.5,df)*(1.-smoothstep(.8,3.5,df)); }
+          c*=1.-occ/8.*.5;
+          vec2 q=uv-.5; c*=1.-.28*smoothstep(.35,.85,length(q*vec2(1.,1.25)));
+          c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,1.08)*vec3(1.03,1.,.96);
+        } else c=texture2D(tC,uv).rgb;
+        if(uLine>0.){
+          // Outline: where 1/depth stops being flat (planes are flat in it), so ground and walls stay clean
+          vec2 o=px*1.25; float w0=1./d0;
+          float wl=1./lin(uv-vec2(o.x,0.)), wr=1./lin(uv+vec2(o.x,0.)), wu=1./lin(uv+vec2(0.,o.y)), wd=1./lin(uv-vec2(0.,o.y));
+          float g=(abs(wl+wr-2.*w0)+abs(wu+wd-2.*w0))/w0;
+          float e=smoothstep(.012,.03,g)*(1.-smoothstep(30.,60.,d0));
+          c=mix(c,c*.28+vec3(.06,.04,.03),e*.85*uLine);
+        }
+        gl_FragColor=vec4(c,1.);
+      }`,
+  });
+  const quad = new T.Mesh(new T.PlaneGeometry(2, 2), mat); quad.frustumCulled = false;
+  const postScene = new T.Scene(); postScene.add(quad);
+  const cam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), size = new T.Vector2();
+  return { rt, mat, postScene, cam, size };
+})() : null;
+
+function lookRender() {
+  if (!LOOK_POST) { renderer.render(scene, camera); return; }
+  const L = LOOK_POST; renderer.getDrawingBufferSize(L.size);
+  if (L.rt.width !== L.size.x || L.rt.height !== L.size.y) { L.rt.setSize(L.size.x, L.size.y); L.mat.uniforms.px.value.set(1 / L.size.x, 1 / L.size.y); }
+  renderer.setRenderTarget(L.rt); renderer.render(scene, camera);
+  renderer.setRenderTarget(null); renderer.render(L.postScene, L.cam);
+}
+
 /* ---------- Ground & scenery ---------- */
 const ISLANDS = !!(LAYOUT && LAYOUT.islands), LOT = !!(LAYOUT && LAYOUT.lot);
 // A spot given as in the Valle, moved along with its zone when the map shifts that zone
@@ -2190,11 +2260,6 @@ flat(new T.PlaneGeometry(3.4, 3), M.path, 12.4, .006, 1);
 flat(new T.PlaneGeometry(4, 21.6), M.path, 14.6, .006, -3);
 flat(new T.PlaneGeometry(3.4, 3), M.path, -12.4, .006, -8.5);
 flat(new T.PlaneGeometry(1.8, 14), M.path, -6.75, .006, 15);
-// Paths inside the farm (12 nov 2026): from the square up to the forest gate and across to the lake gate, with a stone edge
-{ const walk = (w, d, x, z, alongZ) => { flat(new T.PlaneGeometry(w, d), M.path, x, .0062, z);
-    const e = alongZ ? [[.14, d, x - w / 2, z], [.14, d, x + w / 2, z]] : [[w, .14, x, z - d / 2], [w, .14, x, z + d / 2]];
-    e.forEach(([ew, ed, ex, ez]) => flat(new T.PlaneGeometry(ew, ed), M.sidewalk, ex, .0066, ez)); };
-  walk(2.6, 13.3, 0, -6.6, true); walk(10.2, 2.4, -6.5, -8.5, false); }
 flat(new T.PlaneGeometry(24.6, 2.6), M.road, 0, .008, 12);
 flat(new T.PlaneGeometry(24.6, .8), M.sidewalk, 0, .009, 10.3);
 flat(new T.PlaneGeometry(24.6, .8), M.sidewalk, 0, .009, 13.7);
@@ -2212,7 +2277,7 @@ function mergeParts(parts) {
   const pos = [], nor = [], col = [];
   parts.forEach(({ geo, color }) => {
     const g = geo.index ? geo.toNonIndexed() : geo, c = new T.Color(color);
-    g.computeVertexNormals();
+    if (!LOOK.toy || !g.attributes.normal) g.computeVertexNormals(); // toy look keeps the smooth rounded normals
     pos.push(...g.attributes.position.array); nor.push(...g.attributes.normal.array);
     for (let i = 0; i < g.attributes.position.count; i++) col.push(c.r, c.g, c.b);
   });
@@ -3769,7 +3834,7 @@ function updateAttrs(dt) {
     if (!a.broken) {
       animAttr(a, dt, t);
       { const before = S.tick[a.id] || 0; S.tick[a.id] = Math.min(attrCap(a), before + a.rate * lv * ticketMult() * animatorMult() * dt); S.today.sales += S.tick[a.id] - before; }
-      a.breakT -= dt;
+      if (!CALM) a.breakT -= dt;
       if (a.breakT <= 0) { a.broken = true; a.fixT = 0; a.auto = S.lv.mechanic ? 16 - 4 * S.lv.mechanic : 0; a.warn.visible = true; if (Math.hypot(a.x - P.x, a.z - P.z) < 18) { sfx.full(); toast(`⚠️ ¡${a.name} se ha averiado! Ponte en su círculo para arreglarla`); } }
     } else {
       if (Math.random() < dt * 3) puff(a.x + (Math.random() - .5) * a.w * .6, 2.2, a.z, 0x777777, 1, .3, 1.4);
@@ -3792,25 +3857,12 @@ if (ROAD) for (let x = -10; x <= 10; x += 5) {
   const pole = mesh(new T.CylinderGeometry(.05, .06, 2, 6), M.dark); pole.position.set(x, 1, 10.3); scene.add(pole);
   const lamp = mesh(new T.SphereGeometry(.16, 8, 6), M.lamp, false); lamp.position.set(x, 2.05, 10.3); scene.add(lamp);
 }
-// Cars on the road (12 nov 2026, rebuilt: they were two boxes): a small car, a van and a little lorry, each with
-// windows, lights, bumpers and wheels with hubcaps, all in one mesh per vehicle. They drive along +x
-const GLASS = 0x9fd4ee, TYRE = 0x2a2a2e, HUB = 0xc9ccd2, CHROME = 0xb8bcc4;
-const wheel = (x, z, r = .19) => [{ geo: new T.CylinderGeometry(r, r, .16, 12).rotateX(Math.PI / 2).translate(x, r, z), color: TYRE }, { geo: new T.CylinderGeometry(r * .5, r * .5, .17, 10).rotateX(Math.PI / 2).translate(x, r, z), color: HUB }];
-const lights = (fx, bx, y, w) => [pBox(.04, .1, .16, fx, y, w, 0xfff4c2), pBox(.04, .1, .16, fx, y, -w, 0xfff4c2), pBox(.04, .1, .14, bx, y, w, 0xe8384a), pBox(.04, .1, .14, bx, y, -w, 0xe8384a)];
-const CAR_KINDS = {
-  car: c => [pBox(1.7, .36, .9, 0, .4, 0, c), pBox(.4, .06, .86, .62, .6, 0, shade(c, .92)), pBox(.92, .36, .82, -.12, .76, 0, c), pBox(.94, .07, .84, -.12, .97, 0, shade(c, .9)),
-    pBox(.04, .28, .74, .35, .77, 0, GLASS), pBox(.04, .26, .72, -.59, .77, 0, GLASS), pBox(.36, .24, .02, .07, .78, .415, GLASS), pBox(.36, .24, .02, -.33, .78, .415, GLASS), pBox(.36, .24, .02, .07, .78, -.415, GLASS), pBox(.36, .24, .02, -.33, .78, -.415, GLASS),
-    pBox(.08, .1, .94, .86, .27, 0, CHROME), pBox(.08, .1, .94, -.86, .27, 0, CHROME), ...lights(.86, -.86, .45, .3), ...wheel(.52, .43), ...wheel(-.52, .43), ...wheel(.52, -.43), ...wheel(-.52, -.43)],
-  van: c => [pBox(1.9, .9, .95, 0, .66, 0, c), pBox(.5, .5, .95, .95, .45, 0, c), pBox(.04, .32, .8, 1.21, .82, 0, GLASS), pBox(1.92, .06, .97, 0, 1.12, 0, shade(c, .88)),
-    pBox(.7, .26, .02, .1, .88, .48, GLASS), pBox(.7, .26, .02, .1, .88, -.48, GLASS), pBox(1.94, .12, .99, 0, .45, 0, 0xfdf6ea), pBox(.08, .1, .99, 1.22, .27, 0, CHROME), pBox(.08, .1, .99, -.97, .27, 0, CHROME),
-    ...lights(1.21, -.97, .5, .32), ...wheel(.78, .46), ...wheel(-.6, .46), ...wheel(.78, -.46), ...wheel(-.6, -.46)],
-  lorry: c => [pBox(.75, .75, .95, .82, .62, 0, c), pBox(.04, .3, .8, 1.2, .82, 0, GLASS), pBox(.3, .26, .02, .9, .84, .48, GLASS), pBox(.3, .26, .02, .9, .84, -.48, GLASS), pBox(.77, .06, .97, .82, 1.02, 0, shade(c, .88)),
-    pBox(1.5, .14, 1, -.35, .36, 0, 0x55504a), pBox(1.4, .95, 1.02, -.4, .92, 0, 0xfdf6ea), pBox(1.42, .08, 1.04, -.4, 1.42, 0, c), pBox(1.42, .08, 1.04, -.4, .48, 0, c),
-    pBox(.08, .1, .99, 1.22, .27, 0, CHROME), ...lights(1.21, -1.12, .5, .32), ...wheel(.82, .46, .21), ...wheel(-.75, .46, .21), ...wheel(.82, -.46, .21), ...wheel(-.75, -.46, .21)],
-};
 const cars = (ROAD ? [0, 1, 2, 3] : []).map(i => {
-  const g = new T.Group(), color = pick([0xd8402f, 0x3f7fd0, 0xf5c518, 0x3fa34d, 0xf08a3a, 0x8a5ad0]), kind = ['car', 'van', 'car', 'lorry'][i];
-  addDetails(g, CAR_KINDS[kind](color));
+  const g = new T.Group(), color = pick([0xd8402f, 0x3f7fd0, 0xf5c518, 0x3fa34d, 0xfdf6ea]);
+  const body = mesh(new T.BoxGeometry(1.6, .42, .85), mat(color)); body.position.y = .38; g.add(body);
+  const cab = mesh(new T.BoxGeometry(.85, .36, .75), mat(color)); cab.position.set(-.1, .76, 0); g.add(cab);
+  const win = mesh(new T.BoxGeometry(.87, .22, .77), M.window); win.position.set(-.1, .78, 0); g.add(win);
+  [[-.5, .43], [.5, .43], [-.5, -.43], [.5, -.43]].forEach(([x, z]) => { const w = mesh(new T.CylinderGeometry(.17, .17, .12, 10), M.tire); w.rotation.x = Math.PI / 2; w.position.set(x, .17, z); g.add(w); });
   const dir = i % 2 ? -1 : 1;
   g.position.set(-14 + i * 7, 0, dir > 0 ? 12.55 : 11.45); g.rotation.y = dir > 0 ? 0 : Math.PI;
   scene.add(g); return { g, v: dir * (2.5 + Math.random() * 1.5) };
@@ -3943,7 +3995,6 @@ function completePad(pad) {
     S.lv[pad.id]++;
     if (r.zoneWorker || pad.id === 'robots') spawnWorkers();
     if (pad.id === 'dog') spawnDog();
-    if (r.manager) { TROUBLES.filter(t => (t.area || 1) === r.area).forEach(t => endTrouble(t)); }
     if (pad.id === 'tractor') { S.tractorOn = true; S.vehicle = 'tractor'; }
     if (pad.id === 'mower') S.vehicle = 'mower';
     if (pad.id === 'gardener') spawnWorkers();
@@ -3959,7 +4010,7 @@ function completePad(pad) {
       rod: 'Pescas más rápido', fisher: 'Un pescador pesca solo en un muelle',
       mechanic: 'El mecánico arregla solo las atracciones averiadas', animator: `🤡 Más público en la feria: las atracciones venden al ${Math.round(animatorMult() * 100)}%`, mower: '🌿 ¡Cortacésped! Cambia de vehículo con el botón de arriba y pasa por encima de las malas hierbas',
       gardener: '🧑‍🌾 Un jardinero arranca las malas hierbas por ti', patrol: 'Otro policía patrulla las tiendas',
-    }[pad.id] || (r.manager ? `🧑‍💼 ¡Encargado contratado! ${zoneName(r.area)} ya funciona sola: cobra, guarda el dinero, repara y limpia` : r.zoneWorker ? (S.lv[pad.id] > zoneCap(r.zoneWorker, r.area || 1) ? `${r.icon} Tus ${r.zoneWorker === 'helper' ? 'animalitos' : 'repartidores'} de esta zona van más rápido` : `¡Otro ayudante en esta zona: ${r.icon} ${r.name}!`) : r.fame ? `⭐ ${r.fame.name}: todo se vende un ${15 * S.lv[pad.id]}% más caro` : r.shop ? `La cajera ya cobra en ${r.shop.name}` : ''));
+    }[pad.id] || (r.zoneWorker ? (S.lv[pad.id] > zoneCap(r.zoneWorker, r.area || 1) ? `${r.icon} Tus ${r.zoneWorker === 'helper' ? 'animalitos' : 'repartidores'} de esta zona van más rápido` : `¡Otro ayudante en esta zona: ${r.icon} ${r.name}!`) : r.fame ? `⭐ ${r.fame.name}: todo se vende un ${15 * S.lv[pad.id]}% más caro` : r.shop ? `La cajera ya cobra en ${r.shop.name}` : ''));
   } else if (kind === 'patch') {
     S.unlocked.push(r.id);
     plants.forEach(pl => { if (pl.patch === r) { pl.grow = 0; pl.dirty = true; } });
@@ -4235,7 +4286,7 @@ function spawnCustomer(s) {
   if (vip) {
     w.n = 5 + Math.floor(Math.random() * 6);
     const crown = mesh(new T.CylinderGeometry(.13, .17, .16, 6), M.gold); crown.position.y = .34; m.head.add(crown);
-    if (nearShop(s, 14)) toast(`⭐ ¡Cliente VIP en ${s.name}! Paga el triple`);
+    if (nearShop(s, 14) && !CALM) toast(`⭐ ¡Cliente VIP en ${s.name}! Paga el triple`);
   }
   const r = Math.random();
   const type = vip ? 'vip' : S.served > 50 && r < .08 ? 'critic' : r < .2 ? 'kid' : r < .32 ? 'grandpa' : 'normal';
@@ -4254,10 +4305,10 @@ function customerLeaves(c, angry) {
     if (c.got) { const st = S.shops[s.id].stock; st[c.want] = (st[c.want] || 0) + c.got; s.dirty = true; }
     c.m.stack.clear(); c.angry = true; S.angry++; S.today.angry++; puff(c.x, 1.9, c.z, 0xd8402f, 6, .6, 2);
     addMood(angerJump(c)); S.meta.streak = 0;
-    if (c.type === 'critic') toast(`🧐 ¡El crítico se ha ido enfadado de ${s.name}! Mala reseña: +25% de enfado`);
+    if (c.type === 'critic' && !CALM) toast(`🧐 ¡El crítico se ha ido enfadado de ${s.name}! Mala reseña: +25% de enfado`);
     const jump = Math.round(angerJump(c) * (1 - .08 * (S.perks.calm || 0)));
-    if (nearShop(s, 16)) { sfx.angry(); burst(c.x, 2.2, c.z, `😡 +${jump}%`, 'red'); }
-    if (c.type !== 'critic' && moodOn() && performance.now() - angryToastT > 5000) { angryToastT = performance.now(); toast(`😡 Un cliente se ha ido enfadado${s === FARM ? '' : ` de ${s.name}`}: ${why}. Enfado +${jump} %`); }
+    if (nearShop(s, 16)) { sfx.angry(); burst(c.x, 2.2, c.z, CALM ? '😞' : `😡 +${jump}%`, 'red'); }
+    if (!CALM && c.type !== 'critic' && moodOn() && performance.now() - angryToastT > 5000) { angryToastT = performance.now(); toast(`😡 Un cliente se ha ido enfadado${s === FARM ? '' : ` de ${s.name}`}: ${why}. Enfado +${jump} %`); }
   }
   c.state = 'leave'; c.spot = -1;
 }
@@ -4290,7 +4341,7 @@ function updateCustomers(dt) {
     if (c.state !== 'leave') {
       const waitingHere = c.state === 'queue' || (c.state === 'shop' && !(stock[c.want] > 0)) || c.state === 'toPay' || (c.state === 'pay' && !servedFor(c));
       if (c.state === 'pay') c.selfT = (c.selfT || 0) + dt;
-      if (waitingHere && shopOpen()) c.pat -= dt * (dirty ? 1.5 : 1);
+      if (waitingHere && shopOpen() && !zoneAuto(s.area)) c.pat -= dt * (dirty ? 1.5 : 1);
       if (c.pat <= 0) customerLeaves(c, true);
     }
     if (c.state === 'toCounter' && arrived) { c.state = 'shop'; c.face = Math.PI / 2; }
@@ -4320,9 +4371,9 @@ function updateCustomers(dt) {
         S.meta.streak = (S.meta.streak || 0) + 1; S.meta.bestStreak = Math.max(S.meta.bestStreak || 0, S.meta.streak);
         if (c.vip) S.meta.vips = (S.meta.vips || 0) + 1;
         if (c.type === 'critic') { S.meta.critics = (S.meta.critics || 0) + 1; toast('🧐 ¡Al crítico le ha encantado! Paga el doble y calma a todos'); }
-        S.shops[s.id].cash += amount; S.served++; S.today.served++; addXP(c.vip ? 10 : 4); S.today.sales += amount; S.servedBy[s.id] = (S.servedBy[s.id] || 0) + 1; S.sold[c.want] = (S.sold[c.want] || 0) + c.got;
+        if (zoneAuto(s.area)) addCoins(amount); else S.shops[s.id].cash += amount; S.served++; S.today.served++; addXP(c.vip ? 10 : 4); S.today.sales += amount; S.servedBy[s.id] = (S.servedBy[s.id] || 0) + 1; S.sold[c.want] = (S.sold[c.want] || 0) + c.got;
         c.m.stack.clear();
-        for (let b = 0; b < Math.min(4, 1 + Math.floor(c.got / 2)); b++) { const bill = makeBill(); bill.position.set(c.x, 1, c.z); scene.add(bill); flyTo(bill, new T.Vector3(s.cash.x, .2, s.cash.z), .45 + b * .08, () => syncCash(s)); }
+        if (!zoneAuto(s.area)) for (let b = 0; b < Math.min(4, 1 + Math.floor(c.got / 2)); b++) { const bill = makeBill(); bill.position.set(c.x, 1, c.z); scene.add(bill); flyTo(bill, new T.Vector3(s.cash.x, .2, s.cash.z), .45 + b * .08, () => syncCash(s)); }
         const t = s.tills[c.till];
         if (nearShop(s, 14)) { burst(t.x, 1.6, t.z, '+' + fmt(amount), 'green'); sfx.bell(); }
         customerLeaves(c, false); addMood(c.type === 'critic' ? -15 : c.vip ? -8 : -3);
@@ -4469,11 +4520,11 @@ function catchThief(th, bySonia) {
 }
 function updateThieves(dt) {
   spawnOfficers();
-  if (moodOn() && shopOpen() && S.gate && S.served > 40) {
+  if (!CALM && moodOn() && shopOpen() && S.gate && S.served > 40) {
     thiefT -= dt;
     if (thiefT <= 0 && eventBusy()) thiefT = 20;
     else if (thiefT <= 0) {
-      thiefT = (SIMPLE ? 300 : Math.max(45, 120 - townCount() * 4)) * (.7 + Math.random() * .6) * LAW.thief;
+      thiefT = Math.max(45, 120 - townCount() * 4) * (.7 + Math.random() * .6) * LAW.thief;
       const open = SHOPS.filter(s => s.open && customers.some(c => c.shop === s && !c.angry && c.state !== 'leave'));
       if (open.length && thieves.length < 2) {
         const s = pick(open), m = makeThief();
@@ -4579,7 +4630,7 @@ function updateGift(dt) {
     const base = open.length ? pick(open) : { x: 0, z: -1 };
     gift.x = base.x + (Math.random() - .5); gift.z = base.z + (Math.random() - .5);
     gift.on = true; gift.life = 50; gift.g.visible = true;
-    toast('🎁 ¡Ha aparecido un regalo en el campo!');
+    if (!CALM) toast('🎁 ¡Ha aparecido un regalo en el campo!');
     return;
   }
   gift.life -= dt; gift.g.rotation.y += dt * 1.5;
@@ -4839,7 +4890,7 @@ const MISSIONS = [
   { text: 'Gana 10 millones en total', reward: 250000, goal: 1e7, prog: () => S.earned, target: () => null },
   { text: 'Construye la fuente para calmar a los clientes', reward: 60000, goal: 1, prog: () => b1('fountain'), target: padT('fountain') },
   { text: 'Construye el quiosco de música', reward: 120000, goal: 1, prog: () => b1('music'), target: padT('music') },
-  { text: 'Termina un día con medalla de oro', reward: 100000, goal: 1, prog: () => S.meta.golds || 0, target: () => null },
+  { text: CALM ? 'Juega un día entero (5 minutos)' : 'Termina un día con medalla de oro', reward: 100000, goal: 1, prog: () => S.meta.golds || 0, target: () => null },
   { text: 'Completa 3 pedidos especiales', reward: 150000, goal: 3, prog: () => S.farmOrders || 0, target: () => null },
   { text: 'Abre la granja de animales', reward: 80000, goal: 1, prog: () => +S.gate5, target: padT('gate5'), v3: true },
   { text: 'Compra las ovejas', reward: 60000, goal: 1, prog: () => b1('sheep'), target: padT('sheep'), v3: true },
@@ -4962,6 +5013,8 @@ function checkMission() {
 const input = { jx: 0, jz: 0, keys: new Set(), pid: null, ox: 0, oy: 0 };
 const joy = $('joy'), knob = $('knob');
 renderer.domElement.addEventListener('pointerdown', e => {
+  // Free camera: the mouse's right button, or a second finger while the first one walks
+  if (!placing.mode && camDrag.pid === null && (e.button === 2 || (input.pid !== null && e.pointerType === 'touch'))) { startCamDrag(e, renderer.domElement); return; }
   if (e.button === 2 || input.pid !== null || placing.mode) return;
   input.pid = e.pointerId; input.ox = e.clientX; input.oy = e.clientY;
   if (panning()) { try { renderer.domElement.setPointerCapture(e.pointerId); } catch {} return; }
@@ -4991,7 +5044,7 @@ addEventListener('blur', () => input.keys.clear());
 let topView = false, panMode = false;
 const camPan = { x: 0, z: 0 };
 // The 🔄 button turns the camera a quarter turn around the character; the finger and the map drag turn with it
-// The free camera (dragging to turn and tilt) was taken out on 12 nov 2026; camTilt stays at 0
+// Dragging moves it freely, as in an MMO: sideways it turns around the character, up and down it changes the height (camTilt, 0 = normal)
 let camYaw = 0, camYawNow = 0, camTilt = 0, camTiltNow = 0;
 const CAM_TILT_LOW = -.5, CAM_TILT_HIGH = .55;
 const camDrag = { pid: null, x: 0, y: 0, moved: 0, btn: false, skipClick: false };
@@ -5021,31 +5074,18 @@ function setPan(on) {
   $('panBtn').textContent = on ? '✋ Mapa' : '✋'; if (!on) camPan.x = camPan.z = 0;
 }
 $('panBtn').addEventListener('click', () => { setPan(!panMode); sfx.drop(); toast(panMode ? '✋ Arrastra el dedo para mirar el mapa. Pulsa ✋ otra vez para volver a mover al personaje' : `Vuelves a mover a ${who()}`); });
-// Four fixed cameras instead of the free one (12 nov 2026): 🎥 goes through them and the phone remembers the last one.
-// «Todo el mapa» is the old view from above, with ✋ to drag the map
-const CAM_VIEWS = [
-  { id: 'normal', icon: '🎥', name: 'Normal' },
-  { id: 'close', icon: '🧑', name: 'Cerca' },
-  { id: 'face', icon: '😊', name: 'Cara (al pararte te mira)' },
-  { id: 'top', icon: '⬇️', name: 'Desde arriba' },
-  { id: 'far', icon: '🗺️', name: 'Todo el mapa' },
-];
-let camMode = 0;
-try { camMode = Math.max(0, CAM_VIEWS.findIndex(v => v.id === localStorage.getItem('huerto-camara'))); } catch {}
-const camView = () => CAM_VIEWS[camMode].id;
-function setCamMode(i, say) {
-  camMode = (i + CAM_VIEWS.length) % CAM_VIEWS.length; const v = CAM_VIEWS[camMode];
-  topView = v.id === 'far'; $('panBtn').hidden = !topView; if (!topView) setPan(false);
-  $('viewBtn').textContent = v.icon; $('viewBtn').setAttribute('aria-label', 'Cámara: ' + v.name + '. Toca para cambiar');
-  try { localStorage.setItem('huerto-camara', v.id); } catch {}
-  if (say) { sfx.drop(); toast(`${v.icon} Cámara: ${v.name} (${camMode + 1} de ${CAM_VIEWS.length})`); }
-}
-setCamMode(camMode, false);
-$('viewBtn').addEventListener('click', () => setCamMode(camMode + 1, true));
-addEventListener('keydown', e => { if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA' && e.code === 'KeyC') setCamMode(camMode + 1, true); });
-// 🔄 turns the camera a quarter turn
+$('viewBtn').addEventListener('click', () => {
+  topView = !topView; $('viewBtn').textContent = topView ? '🧑‍🌾' : '🗺️'; $('panBtn').hidden = !topView; if (!topView) setPan(false);
+  $('viewBtn').setAttribute('aria-label', topView ? 'Volver a la vista normal' : 'Cambiar a vista desde arriba'); sfx.drop();
+});
+// Dragging the 🔄 button moves the camera with just one finger; a plain tap still turns it
 const turnEl = $('turnBtn');
-turnEl.addEventListener('click', () => turnCam(1));
+turnEl.addEventListener('pointerdown', e => { if (camDrag.pid === null) startCamDrag(e, turnEl); });
+turnEl.addEventListener('pointermove', moveCamDrag);
+const turnUp = e => { if (e.pointerId !== camDrag.pid || !camDrag.btn) return; camDrag.skipClick = camDrag.moved > 8; camDrag.pid = null; };
+turnEl.addEventListener('pointerup', turnUp);
+turnEl.addEventListener('pointercancel', turnUp);
+turnEl.addEventListener('click', () => { if (camDrag.skipClick) { camDrag.skipClick = false; return; } turnCam(1); });
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return; if (e.code === 'KeyQ') turnCam(-1); if (e.code === 'KeyE') turnCam(1); });
 
 /* ================= Game logic ================= */
@@ -5173,7 +5213,7 @@ function update(dt) {
   if (!full && P.cutT <= 0) {
     const reach = riding ? 1.35 : .85, off = riding ? .9 : .35, fx = P.x + Math.sin(P.face) * off, fz = P.z + Math.cos(P.face) * off;
     // Only the field the cutting point is over gets harvested, so driving along the path between two fields picks nothing
-    const field = PATCHES.find(p => { const sp = p.spacing || SPACING; return Math.abs(fx - p.x) < p.cols * sp / 2 + .1 && Math.abs(fz - p.z) < p.rows * sp / 2 + .1; });
+    const field = PATCHES.find(p => { const sp = p.spacing || SPACING; return Math.abs(fx - p.x) < p.cols * sp / 2 - .15 && Math.abs(fz - p.z) < p.rows * sp / 2 - .15; }); // v62: brushing past a field's edge no longer harvests it
     for (const pl of field ? plants : []) {
       if (pl.patch !== field || pl.grow < 1 || !unlocked(pl.patch.id) || pl.claimed) continue;
       if ((pl.x - fx) ** 2 + (pl.z - fz) ** 2 < reach * reach) { pickUp(pl); P.swing = 1; P.cutT = riding ? .025 : .05; break; }
@@ -5237,15 +5277,12 @@ function update(dt) {
   SHOPS.forEach(s => {
     if (!s.open) return;
     s.cashDisc.fill.material.opacity = near(s.cash) ? .6 : .3;
-    if (managed(s.area) && S.shops[s.id].cash > 0) { const v = S.shops[s.id].cash; S.shops[s.id].cash = 0; syncCash(s); addCoins(v); return; } // the manager banks it
     collect(s.cash, S.shops[s.id].cash, s.bills, () => { S.shops[s.id].cash = 0; });
   });
   ATTRS.forEach(a => {
     if (!S.lv[a.id]) return;
     a.disc.fill.material.opacity = near(a.cash) ? .6 : .3;
-    // One collection per visit (12 nov 2026): standing on the ring used to cash in every second. Step off and come back for more
-    const on = near(a.cash); if (!on) a.taken = false;
-    if (!a.taken && S.tick[a.id] >= 1 && collect(a.cash, Math.floor(S.tick[a.id]), a.bills, () => { S.tick[a.id] = 0; })) a.taken = true;
+    if (S.tick[a.id] >= 1) collect(a.cash, Math.floor(S.tick[a.id]), a.bills, () => { S.tick[a.id] = 0; });
   });
   if (isBuilt('recycler')) {
     collect(REC.cash, S.rec.cash, recBills, () => { S.rec.cash = 0; });
@@ -5285,8 +5322,7 @@ function update(dt) {
   // Buildings, animals and docks
   P.workT -= dt;
   const mm = machineOf(S.lv.machine), fishers = fishersOn();
-  let fishingAt = null;
-  updateVans(dt);
+  let fishingAt = null, atB = null;
   BUILDS.forEach(b => {
     if (!isBuilt(b.id)) return;
     const st = pstate(b.id);
@@ -5310,15 +5346,18 @@ function update(dt) {
       });
     }
     if (st.out !== (piles[b.id] || []).length) syncPile(b);
-    if ((P.x - b.zx) ** 2 + (P.z - b.zz) ** 2 >= 1.44) return;
+    if ((P.x - b.zx) ** 2 + (P.z - b.zz) ** 2 >= (b.dock ? 1.44 : 1)) return;
     if (b.dock) fishingAt = b;
-    if (P.workT > 0) return;
+    // v62: things were picked up and dropped just by walking past; now Sonia has to stop on the spot for a moment
+    atB = b; if (P.bAt !== b) { P.bAt = b; P.bHold = 0; } P.bHold += dt;
+    if (P.workT > 0 || (!b.dock && P.bHold < .3)) return;
     if (b.input) {
       const it = takeFromStack(k => k === b.input);
       if (it) { P.workT = .06; sfx.drop(); flyTo(it, new T.Vector3(b.x + (b.x < 0 ? 1.3 : -1.3), .6, b.z), .3, () => { st.in++; }); return; }
     }
     if (st.out > 0 && P.stack.length < cap) { const got = takeFromPile(b, 1); got.forEach(m => toStack(m)); P.workT = .06; }
   });
+  if (!atB) P.bAt = null;
   // Fishing from a dock
   sonia.rod.visible = !!fishingAt; sonia.sickle.visible = !fishingAt;
   if (fishingAt && P.stack.length < cap) {
@@ -5400,12 +5439,7 @@ function update(dt) {
 
   // Camera
   // The map button lifts the camera high above to see the whole farm at once
-  const portrait = innerWidth / innerHeight < .8, cv = topView ? 'far' : camView();
-  let off = cv === 'far' ? (portrait ? { y: 46, z: 7 } : { y: 34, z: 5 })
-    : cv === 'close' ? (portrait ? { y: 5.2, z: 7.6 } : { y: 4.2, z: 6.4 })
-    : cv === 'face' ? (portrait ? { y: 2.2, z: 4.6 } : { y: 1.9, z: 3.8 })
-    : cv === 'top' ? (portrait ? { y: 27, z: 1.2 } : { y: 21, z: 1 })
-    : portrait ? { y: 14.5, z: 13.8 } : { y: 10, z: 9.5 };
+  const portrait = innerWidth / innerHeight < .8; let off = topView ? (portrait ? { y: 46, z: 7 } : { y: 34, z: 5 }) : portrait ? { y: 14.5, z: 13.8 } : { y: 10, z: 9.5 };
   const k = Math.min(1, dt * 5);
   // While the finger is on the camera it follows closely; otherwise it glides
   const kc = camDrag.pid !== null ? Math.min(1, dt * 16) : k;
@@ -5420,12 +5454,8 @@ function update(dt) {
   camera.position.y += (off.y * wideK - camera.position.y) * kc;
   camera.position.z += (P.z + camPan.z + aimZ + back.z - camera.position.z) * kc;
   // Upright phones show Sonia a little below the middle, so the cards at the top cover the land ahead and not her
-  // The close camera looks at the character's chest; the one from above looks straight down at it
-  // The face camera: standing still a moment, the character turns round to look at the camera
-  if (cv === 'face' && P.speed < .2 && !SEA.on) { P.faceIdle = (P.faceIdle || 0) + dt; if (P.faceIdle > .5) { const b = camRot(0, 1); P.face = Math.atan2(b.x, b.z); } } else P.faceIdle = 0;
-  const closeK = cv === 'close' || cv === 'face' ? 1 - wide : 0, lead = cv === 'close' ? .6 : cv === 'face' ? .1 : cv === 'top' ? .3 : portrait && !topView ? 2.6 : .4;
-  const ahead = camRot(0, -off.z * wideK - lead);
-  camera.lookAt(camera.position.x + ahead.x, low * 1.1 + closeK * 1.3, camera.position.z + ahead.z);
+  const ahead = camRot(0, -off.z * wideK - (portrait && !topView ? 2.6 : .4));
+  camera.lookAt(camera.position.x + ahead.x, low * 1.1, camera.position.z + ahead.z);
   sunFollow(P.x, P.z);
   updateCineCut(dt);
   updateSea(dt);
@@ -5466,21 +5496,21 @@ function updateLabels(dt) {
     const st = S.shops[s.id], d = s.open ? dist(s.x + 1, s.z + 2) : 99, mine = customers.filter(c => c.shop === s && !c.angry && c.state !== 'leave');
     const stockTxt = Object.entries(st.stock).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${ITEMS[k].icon}${v}`).join(' ');
     const starving = !stockTxt && mine.some(c => c.state === 'shop');
-    if (show(s.counterTag, d < 10)) {
+    if (show(s.counterTag, d < 6 && !zoneAuto(s.area))) {
       setHtml(s.counterTag, d < 4.5 ? `<b>${s.icon} ${s.name}</b><span class="io">${stockTxt || 'Trae ' + s.goods.map(k => ITEMS[k].icon).join('')}</span>` : `<span class="io">${stockTxt || '¡Sin género!'}</span>`);
       s.counterTag.classList.toggle('call', starving);
       place(s.counterTag, toScreen(s.x, 2.9, s.z));
     }
     s.tills.forEach((t, i) => {
       const staff = S.lv[t.staff] > 0, waiting = t.open && !staff && mine.some(c => c.state === 'pay' && c.till === i);
-      if (!show(t.tag, t.open && !staff && d < 12 && (waiting || d < 5))) return;
+      if (!show(t.tag, t.open && !staff && d < 9 && (waiting || d < 4))) return;
       setHtml(t.tag, waiting ? '<b>¡A cobrar!</b>' : '<span class="io">Cobra aquí</span>');
       t.tag.classList.toggle('call', waiting);
       place(t.tag, toScreen(t.x, 2, t.z));
     });
-    if (show(s.cashTag, st.cash > 0 && d < 10)) { setHtml(s.cashTag, `<b>💵 ${fmt(st.cash)}</b>`); place(s.cashTag, toScreen(s.cash.x, 1.2, s.cash.z)); }
+    if (show(s.cashTag, st.cash > 0 && d < 7)) { setHtml(s.cashTag, `<b>💵 ${fmt(st.cash)}</b>`); place(s.cashTag, toScreen(s.cash.x, 1.2, s.cash.z)); }
     // Shops out of sight with customers losing patience go to the alert in the corner
-    if (s.open && d > 9) {
+    if (s.open && d > 9 && !zoneAuto(s.area)) {
       const k = mine.filter(c => c.pat / c.patMax < .5 || (c.state === 'pay' && !s.servedAt[c.till])).length;
       if (k) waits.push(`<span>${s.icon} ${k}</span>`);
     }
@@ -5488,7 +5518,7 @@ function updateLabels(dt) {
   ATTRS.forEach(a => {
     const lv = S.lv[a.id], d = lv ? dist(a.cash.x, a.cash.z) : 99;
     if (lv && a.broken && d > 12) waits.push(`<span>⚠️${a.icon}</span>`);
-    if (!show(a.tag, lv > 0 && (d < 8 || (a.broken && d < 16)))) return;
+    if (!show(a.tag, lv > 0 && (d < 5 || (a.broken && d < 16)))) return;
     const full = (S.tick[a.id] || 0) >= attrCap(a) - 1;
     setHtml(a.tag, a.broken ? `<b>⚠️ ¡Averiada!</b><span class="io">Ponte en el círculo</span>` : `${d < 4 ? `<b>${a.icon} ${a.name} · Nv ${lv}</b>` : ''}<span class="io">🎟️ ${fmt(S.tick[a.id] || 0)}${full ? ' · ¡LLENO!' : ''}</span>`);
     a.tag.classList.toggle('call', a.broken || full); a.tag.classList.toggle('money', !a.broken && !full);
@@ -5519,7 +5549,7 @@ function updateLabels(dt) {
     const p = Math.max(0, c.pat / c.patMax), col = p > .6 ? '#3fa34d' : p > .3 ? '#f6c445' : '#d8402f';
     const busy = c.state === 'shop' || c.state === 'pay' || (p < .35 && c.state !== 'leave');
     const dc = dist(c.x, c.z); // a calmer screen: only angry or impatient customers, or the ones right next to Sonia
-    if (!show(c.bubble, (c.angry || (busy && (p < .6 || dc < 6))) && dc < 12)) return;
+    if (!show(c.bubble, !zoneAuto(c.shop.area) && (c.angry ? dc < 8 : busy && dc < 5))) return;
     const who = c.vip ? '⭐' : ({ kid: '🧒', grandpa: '👴', critic: '🧐' }[c.type] || '');
     const txt = c.angry ? '😡' : c.state === 'pay' || c.state === 'toPay' ? `${who}💵` : `${who}${ITEMS[c.want].icon} ${c.got}/${c.need}`;
     setHtml(c.bubble, c.angry ? txt : `${txt}<span class="pt"><i style="width:${Math.round(p * 100)}%;background:${col}"></i></span>`);
@@ -5529,7 +5559,7 @@ function updateLabels(dt) {
   const fishers = fishersOn();
   BUILDS.forEach(b => {
     const el = blabels[b.id], d = isBuilt(b.id) ? dist(b.zx, b.zz) : 99;
-    if (!show(el, d < 8)) return;
+    if (!show(el, d < 4.5)) return;
     const st = pstate(b.id), nm = d < 3.5 ? `<b>${b.name}</b>` : '';
     setHtml(el, nm + (b.input
       ? `<span class="io">${ITEMS[b.input].icon} ${st.in} → ${ITEMS[b.output].icon} ${st.out}</span>`
@@ -5544,7 +5574,7 @@ function updateLabels(dt) {
     const f = floats[i]; f.t += dt; place(f.n, toScreen(f.x, f.y, f.z));
     if (f.t > .9) { f.n.remove(); floats.splice(i, 1); }
   }
-  const bb = $('boostBtn'); bb.hidden = !boosted() && !lvlOn(4);
+  const bb = $('boostBtn');
   if (boosted()) { const s = Math.ceil((S.boostUntil - Date.now()) / 1000); bb.textContent = `×2 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; bb.classList.add('on'); }
   else if (bb.classList.contains('on') || bb.textContent !== '📺 ×2') { bb.textContent = '📺 ×2'; bb.classList.remove('on'); }
 }
@@ -5559,7 +5589,7 @@ $('adWatch').addEventListener('click', () => {
   clearInterval(adTimer);
   adTimer = setInterval(() => {
     n--; $('adCount').textContent = n;
-    if (n <= 0) { clearInterval(adTimer); $('adOverlay').hidden = true; S.boostUntil = Date.now() + 5 * 60 * 1000; stat('anuncio_visto', { sitio: 'x2' }); save(); toast('¡Ganancias ×2 durante 5 minutos!'); sfx.mission(); }
+    if (n <= 0) { clearInterval(adTimer); $('adOverlay').hidden = true; S.boostUntil = Date.now() + 3 * 60 * 1000; stat('anuncio_visto', { sitio: 'x2' }); save(); toast('¡Ganancias ×2 durante 3 minutos!'); sfx.mission(); }
   }, 1000);
 });
 // The vehicle button goes round on foot → tractor → mower, skipping the ones not bought yet
@@ -5618,10 +5648,10 @@ function newOrder() {
   const chosen = [...kinds].sort(() => Math.random() - .5).slice(0, Math.min(kinds.length, Math.random() < .5 ? 1 : 2));
   const items = chosen.map(k => ({ k, need: Math.max(4, Math.min(24, Math.round(55 / Math.sqrt(ITEMS[k].value)) + 3)), got: 0 }));
   const worth = items.reduce((a, it) => a + ITEMS[it.k].value * it.need, 0);
-  const left = Math.min(150, DAY_OPEN_END - S.dayT - 5);
+  const left = CALM ? 240 : Math.min(150, DAY_OPEN_END - S.dayT - 5); // calm: no clock on screen, it just goes away quietly
   if (left < 60) return;
   ORDER = { items, left, total: left, reward: Math.round(worth * priceF() * mult() * 3 + incMin(2)) };
-  toast(`📋 ¡Pedido especial! Lleva al mostrador ${items.map(i => ITEMS[i.k].icon + ' ' + i.need).join(' y ')} antes de que acabe el tiempo`); sfx.bell();
+  toast(`📋 ¡Pedido especial! Lleva al mostrador ${items.map(i => ITEMS[i.k].icon + ' ' + i.need).join(' y ')}${CALM ? '' : ' antes de que acabe el tiempo'}`); sfx.bell();
 }
 // Goods for the order count the moment they reach their shop's counter (or a sales vehicle), and are set aside for it
 // instead of going on sale, so the order no longer depends on which customers happen to come by
@@ -5651,7 +5681,7 @@ function updateExtras(dt) {
   if (!moodOn() || !shopOpen()) return;
 
   // Festival: one product pays triple for a while
-  if (EV.left > 0) { EV.left -= dt; if (EV.left <= 0) { EV.kind = null; EV.next = (SIMPLE ? 360 : 150) + Math.random() * (SIMPLE ? 180 : 90); } }
+  if (EV.left > 0) { EV.left -= dt; if (EV.left <= 0) { EV.kind = null; EV.next = 150 + Math.random() * 90; } }
   else { EV.next -= dt; if (EV.next <= 0) startEvent(); }
 
   // Special orders
@@ -5660,12 +5690,11 @@ function updateExtras(dt) {
     if (ORDER.items.every(i => i.got >= i.need)) {
       addCoins(ORDER.reward); addXP(60); flyCoins(P.x, 1.5, P.z, 10); burst(P.x, 2.2, P.z, '📋 +' + fmt(ORDER.reward)); sfx.mission();
       S.meta.orders = (S.meta.orders || 0) + 1; S.farmOrders = (S.farmOrders || 0) + 1; addMood(-15);
-      toast(`📋 ¡Pedido entregado! +${fmt(ORDER.reward)} y el enfado baja un 15%`);
-      ORDER = null; orderNextT = SIMPLE ? 1e9 : 20; // simple mode: one order a day (the rush hour's end starts the next one)
+      toast(CALM ? `📋 ¡Pedido entregado! +${fmt(ORDER.reward)}` : `📋 ¡Pedido entregado! +${fmt(ORDER.reward)} y el enfado baja un 15%`);
+      ORDER = null; orderNextT = 20;
     } else if (ORDER.left <= 0) {
-      ORDER = null; orderNextT = SIMPLE ? 1e9 : 30;
-      if (SIMPLE) toast('📋 Se acabó el tiempo del pedido. ¡Mañana habrá otro!');
-      else { addMood(25); sfx.angry(); toast('📋 Pedido no entregado a tiempo: el enfado sube un 25%'); }
+      ORDER = null; orderNextT = 30;
+      if (!CALM) { addMood(25); sfx.angry(); toast('📋 Pedido no entregado a tiempo: el enfado sube un 25%'); }
     }
   } else if (dayPhase().id === 'afternoon') { orderNextT -= dt; if (orderNextT <= 0) { orderNextT = 15; if (!eventBusy()) newOrder(); } }
 }
@@ -5775,12 +5804,6 @@ function renderExtras() {
   $('skinBtn').textContent = `👗 Aspecto: ${OUTFITS.filter(skinGot).length}/${OUTFITS.length}${S.meta.skinNew ? ' · ¡nuevo!' : ''}`;
   $('menuBtn').textContent = S.meta.skinNew || S.meta.vskinNew ? '☰ ✨' : '☰';
   $('chestBtn').hidden = !chestReady();
-  // Coming back another day: the chest opens by itself, so the reason to return is seen (12 nov 2026; only 1 in 4 came back)
-  if (chestReady() && (S.meta.chests || 0) > 0 && S.meta.chestAuto !== todayKey() && performance.now() > 5000 && !creatorOn && !document.querySelector('.overlay:not([hidden])') && $('creator').hidden) {
-    S.meta.chestAuto = todayKey(); openPanel('chest'); sfx.bell();
-  }
-  // The first day, after a while playing, say that tomorrow there is a present
-  if (!S.meta.toldTomorrow && S.tut >= 2 && performance.now() > 600000 && !(S.meta.chests > 1)) { S.meta.toldTomorrow = true; toast('🎁 ¡Vuelve mañana! Cada día que entras te espera un cofre, y vale más cada día seguido'); }
   $('starsBtn').textContent = `⭐ Estrellas: ${S.stars}`;
   $('achvBtn').textContent = `🏆 Logros: ${ACHV.filter(a => S.achv[a.id]).length}/${ACHV.length}`;
   const chips = [];
@@ -5797,11 +5820,11 @@ function renderExtras() {
   if ($('urgent')._h !== urgent) { $('urgent').innerHTML = urgent; $('urgent')._h = urgent; }
   const ob = $('order'); ob.hidden = !ORDER;
   if (ORDER) {
-    $('orderTime').textContent = fmtT(ORDER.left); $('orderReward').textContent = fmt(ORDER.reward);
+    $('orderTime').textContent = CALM ? '' : fmtT(ORDER.left); $('orderTime').hidden = CALM; $('orderReward').textContent = fmt(ORDER.reward);
     $('orderTxt').innerHTML = ORDER.items.map(i => `${ITEMS[i.k].icon} ${i.got}/${i.need}`).join('  ') + '<span class="okw"> · al mostrador</span>';
     const need = ORDER.items.reduce((a, i) => a + i.need, 0), got = ORDER.items.reduce((a, i) => a + i.got, 0);
     $('orderBar').style.width = (got / need * 100) + '%';
-    ob.classList.toggle('late', ORDER.left < 30);
+    ob.classList.toggle('late', !CALM && ORDER.left < 30);
   }
   if (!$('panelOverlay').hidden && panelKind !== 'chest' && panelKind !== 'daily') openPanel(panelKind);
   renderDrawer();
@@ -5877,7 +5900,7 @@ function openPanel(kind) {
     }).join('');
   } else if (kind === 'chest') {
     const v = Math.round(chestValue() * streakMult()), st = S.meta.dayStreak || 1, lost = S.meta.dayStreakLost && S.meta.dayStreakLostDay === todayKey();
-    title = (S.meta.chests || 0) > 0 ? '🎁 ¡Has vuelto! Tu cofre de hoy' : '🎁 Cofre diario'; sub = `Un cofre gratis cada día. Cada día seguido que vuelves, el cofre vale más (hasta ×4 el día 7), y cada 7 días ganas ⭐ 2 estrellas.`;
+    title = '🎁 Cofre diario'; sub = `Un cofre gratis cada día. Cada día seguido que vuelves, el cofre vale más (hasta ×4 el día 7), y cada 7 días ganas ⭐ 2 estrellas.`;
     rows = `<div class="streak">${[1, 2, 3, 4, 5, 6, 7].map(i => { const n = st > 7 ? st - 7 + i : i; return `<span class="${n < st ? 'got' : n === st ? 'now' : ''}"><b>${n % 7 ? '🔥' : '⭐'}</b>Día ${n}</span>`; }).join('')}</div>`
       + (lost ? `<div class="prow"><span class="pi">💔</span><span class="pt2"><b>Salvar tu racha de ${S.meta.dayStreakLost} días</b>Ayer no viniste. Mira un anuncio y sigues por el día ${S.meta.dayStreakLost + 1}</span><button data-streak="1">📺 Salvar</button></div>` : '')
       + `<div class="prow"><span class="pi">🎁</span><span class="pt2"><b>Abrir</b>+${fmt(v)} monedas</span><button data-chest="1">Abrir</button></div>`;
@@ -5905,15 +5928,40 @@ function openChest(times) {
   if (st % 7 === 0) { S.stars += 2; S.meta.starsTotal = (S.meta.starsTotal || 0) + 2; setTimeout(() => toast(`⭐ ¡${st} días seguidos! +2 estrellas`), 1800); }
   addCoins(v); flyCoins(P.x, 1.5, P.z, 12); burst(P.x, 2.2, P.z, '🎁 +' + fmt(v)); sfx.mission(); puff(P.x, 1, P.z, 0xf6c445, 16, 1.5, 3.5);
   toast(`🎁 ¡Cofre abierto! +${fmt(v)} monedas`); save();
-  const nx = Math.min(7, st + 1), tm = 1 + .5 * (nx - 1); setTimeout(() => toast(`📅 Mañana: cofre del día ${st + 1}${(st + 1) % 7 === 0 ? ' con ⭐ 2 estrellas' : ` ×${tm}`}. ¡No lo pierdas!`), 2600);
 }
+// Real rewarded ads come from Google (adBreak, set up in the page head; only on the website). When there is no ad
+// to show (not approved yet, ad blocker, no internet, too soon after the last one) the player gets the prize anyway.
+window.adBusy = false; // on window so the sound and the pause can read it from any file
 function showAd(done, sitio) {
   stat('anuncio_aceptado', { sitio });
+  let paid = false, shown = false, over = false;
+  const pay = real => { if (paid) return; paid = true; stat('anuncio_visto', { sitio, real }); done(); };
+  const finish = () => { over = true; window.adBusy = false; clearInterval(adTimer); clearTimeout(guard); $('adOverlay').hidden = true; last = performance.now(); };
+  const gift = () => { // no ad right now: a short wait and the prize
+    $('adMsg').textContent = 'Ahora no hay anuncio disponible. ¡Te lo regalamos!';
+    let n = 2; $('adCount').textContent = n; $('adCount').hidden = false;
+    clearInterval(adTimer);
+    adTimer = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { finish(); pay(false); } }, 1000);
+  };
+  window.adBusy = true;
   $('adOverlay').hidden = false; $('adOffer').hidden = true; $('adPlaying').hidden = false;
-  let n = 3; $('adCount').textContent = n;
-  clearInterval(adTimer);
-  adTimer = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { clearInterval(adTimer); $('adOverlay').hidden = true; stat('anuncio_visto', { sitio }); done(); } }, 1000);
+  $('adMsg').textContent = 'Cargando el anuncio…'; $('adCount').hidden = true;
+  const guard = setTimeout(() => { if (!shown && !over) { stat('anuncio_sin_respuesta', { sitio }); gift(); } }, 8000); // a test ad took ~5 s to arrive
+  if (typeof window.adBreak !== 'function') { clearTimeout(guard); gift(); return; }
+  window.adBreak({
+    type: 'reward', name: sitio,
+    beforeAd: () => { shown = true; $('adOverlay').hidden = true; },
+    beforeReward: showAdFn => { shown = true; clearTimeout(guard); $('adOverlay').hidden = true; showAdFn(); },
+    adDismissed: () => { stat('anuncio_cerrado', { sitio }); toast('📺 El anuncio se cerró antes de acabar: esta vez no hay premio'); },
+    adViewed: () => pay(true),
+    adBreakDone: info => {
+      const st = info && info.breakStatus; stat('anuncio_resultado', { sitio, estado: st || '?' });
+      if (over) return;
+      if (shown || st === 'viewed' || st === 'dismissed') finish(); else { clearTimeout(guard); gift(); }
+    },
+  });
 }
+if (typeof window.adConfig === 'function') window.adConfig({ preloadAdBreaks: 'on', sound: 'on' });
 $('panelList').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled) return;
   if (b.dataset.perk) {
@@ -5976,6 +6024,7 @@ const MOOD_RISE_CAP = 2; // v59: friends found it too stressful (3.3 before)
 const angerJump = c => (c.type === 'critic' ? 16 : c.vip ? 13 : c.type === 'kid' ? 6 : 8) * (c.shop === FARM ? 1 : .6);
 const moodCashier = c => { const t = c.shop.tills && c.shop.tills[c.till]; return !!t && S.lv[t.staff] > 0; };
 function addMood(v) {
+  if (CALM) return;
   if (!moodOn() || S.over || !shopOpen()) return;
   if (v > 0) v *= 1 - .08 * (S.perks.calm || 0);
   S.mood = Math.max(0, Math.min(100, (S.mood || 0) + v));
@@ -5983,6 +6032,7 @@ function addMood(v) {
   if (S.mood >= 100) gameOver();
 }
 function updateMood(dt) {
+  if (CALM) { S.mood = 0; return; }
   if (!moodOn() || S.over || !shopOpen()) return;
   S.dayPeak = Math.max(S.dayPeak || 0, S.mood || 0);
   let rise = 0;
@@ -6002,7 +6052,7 @@ function updateMood(dt) {
   if (S.mood >= 70 && performance.now() - moodWarnT > 12000) { moodWarnT = performance.now(); sfx.full(); toast('😠 ¡Los clientes se están enfadando! Atiende la caja y repón el mostrador'); }
 }
 function renderMood() {
-  const b = $('moodBar'); b.hidden = !moodOn() || !shopOpen();
+  const b = $('moodBar'); b.hidden = CALM || !moodOn() || !shopOpen();
   if (b.hidden) return;
   const m = Math.round(S.mood || 0); if (m === moodShown) return; moodShown = m;
   $('moodFill').style.width = m + '%';
@@ -6049,10 +6099,16 @@ const DAY_PHASES = [
 const DAY_OPEN_END = 240, DAY_LEN = 300;
 const MEDALS = { gold: { icon: '🥇', name: 'Oro', pct: .5 }, silver: { icon: '🥈', name: 'Plata', pct: .25 }, bronze: { icon: '🥉', name: 'Bronce', pct: .1 } };
 const dayOn = () => moodOn();
-const dayPhase = () => (dayOn() ? DAY_PHASES.find(p => S.dayT < p.end) || DAY_PHASES[3] : DAY_PHASES[0]);
-const shopOpen = () => !dayOn() || S.dayT < DAY_OPEN_END;
+// Calm mode: the clock still turns (taquilla, sueldos, barco…) but there is no rush hour, no closed shop and no summary window
+const CALM_PHASE = { id: 'afternoon', end: DAY_LEN, name: '☀️ Día' };
+const dayPhase = () => (CALM ? CALM_PHASE : dayOn() ? DAY_PHASES.find(p => S.dayT < p.end) || DAY_PHASES[3] : DAY_PHASES[0]);
+const shopOpen = () => CALM || !dayOn() || S.dayT < DAY_OPEN_END;
 function dayLight() {
   if (!dayOn()) return 1;
+  if (CALM) return Math.max(.55, dayLightRaw()); // evening light, never a dark closed night
+  return dayLightRaw();
+}
+function dayLightRaw() {
   const t = S.dayT;
   // Dawn and dusk are long and soft, so night never falls all at once
   const soft = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
@@ -6064,6 +6120,7 @@ function dayLight() {
 }
 function updateDay(dt) {
   if (!dayOn() || !$('dayOverlay').hidden) return;
+  if (CALM) { S.dayT += dt; if (S.dayT >= DAY_LEN) { endDay(); claimSummary(false); newDay(); } return; }
   const before = S.dayT; S.dayT += dt; const t = S.dayT;
   const crossed = x => before < x && t >= x;
   if (crossed(48)) { sfx.full(); toast('⏰ ¡Hora punta en 12 segundos! Llena el mostrador'); }
@@ -6083,15 +6140,18 @@ function closeShop() {
   ORDER = null; EV.left = 0; EV.kind = null;
 }
 function endDay() {
-  closeShop();
+  if (!CALM) closeShop();
   const td = S.today, total = td.served + td.angry, ratio = total ? td.served / total : 1;
-  const medal = S.dayClosed ? null : ratio >= .95 && (S.dayPeak || 0) < 75 ? 'gold' : ratio >= .85 ? 'silver' : 'bronze';
-  const bonus = medal ? Math.round(td.sales * MEDALS[medal].pct) : 0;
+  const real = S.dayClosed ? null : ratio >= .95 && (S.dayPeak || 0) < 75 ? 'gold' : ratio >= .85 ? 'silver' : 'bronze';
+  const medal = CALM ? 'gold' : real; // calm: nobody sees the day end, so the medal missions never get stuck
+  const bonus = real ? Math.round(td.sales * MEDALS[real].pct) : 0;
+  if (CALM) S.meta.rushes = (S.meta.rushes || 0) + 1;
   S.meta.days = (S.meta.days || 0) + 1;
   if (medal === 'gold') S.meta.golds = (S.meta.golds || 0) + 1;
   if (medal) addXP({ gold: 100, silver: 60, bronze: 30 }[medal]);
   S.pendingSum = { n: S.dayN, served: td.served, angry: td.angry, sales: td.sales, medal, bonus, closed: !!S.dayClosed };
-  sfx.mission(); save(); showSummary();
+  if (!CALM) sfx.mission();
+  save(); if (!CALM) showSummary();
 }
 function showSummary() {
   const d = S.pendingSum; if (!d) return;
@@ -6099,8 +6159,8 @@ function showSummary() {
   $('dayMedal').textContent = d.medal ? MEDALS[d.medal].icon : '🔒';
   $('dayTitle').textContent = d.medal ? `Medalla de ${MEDALS[d.medal].name.toLowerCase()}` : 'Tienda cerrada antes de tiempo';
   $('dayStats').innerHTML = `<span>😊 Clientes atendidos</span><b>${fmt(d.served)}</b><span>😡 Enfadados</span><b>${fmt(d.angry)}</b><span>💵 Ventas del día</span><b>${fmt(d.sales)}</b><span>${d.medal ? MEDALS[d.medal].icon : '🔒'} Premio por medalla</span><b>${d.medal ? '+' + fmt(d.bonus) : 'sin premio'}</b>`;
-  $('dayHint').textContent = d.medal === 'gold' ? '¡Día perfecto! Casi nadie se ha enfadado.' : d.medal === 'silver' ? 'Para el oro: que casi nadie se vaya enfadado y no pases del 75% de enfado.' : d.medal ? 'Para la plata: que se enfaden menos de 15 de cada 100 clientes.' : 'Mañana el enfado vuelve a empezar desde cero.';
-  $('dayAd').hidden = true; // off since 12 nov 2026: only 17% took it (PostHog), it was the most ignored ad
+  $('dayHint').textContent = d.medal === 'gold' ? '¡Día perfecto! Casi nadie se ha ido sin comprar.' : d.medal === 'silver' ? 'Para el oro: que casi nadie se vaya sin comprar.' : d.medal ? 'Para la plata: que se vayan sin comprar menos de 15 de cada 100 clientes.' : 'Mañana empieza otro día.';
+  $('dayAd').hidden = !d.sales || d.n % 3 !== 0; // only every third day: it was ignored 9 times out of 10 $('dayAd').textContent = `📺 Anuncio: +${fmt(d.sales + d.bonus)}`;
   $('dayOverlay').hidden = false;
 }
 function claimSummary(extra) {
@@ -6108,15 +6168,16 @@ function claimSummary(extra) {
   const v = d.bonus + (extra ? d.sales : 0);
   S.pendingSum = null; $('dayOverlay').hidden = true; last = performance.now();
   if (v > 0) { addCoins(v); flyCoins(P.x, 1.5, P.z, 10); burst(P.x, 2.2, P.z, '+' + fmt(v)); sfx.coin(); }
-  toast('🌙 Es de noche: la tienda está cerrada. Aprovecha para construir y limpiar');
+  if (!CALM) toast('🌙 Es de noche: la tienda está cerrada. Aprovecha para construir y limpiar');
   save();
 }
 function newDay() {
   S.dayT = 0; S.dayN = (S.dayN || 1) + 1; S.mood = 0; S.dayPeak = 0; S.dayClosed = false; moodShown = -1;
   S.today = { served: 0, angry: 0, sales: 0 };
   if (S.pendingSum) claimSummary(false);
-  EV.next = (SIMPLE ? 200 : 70) + Math.random() * 90;
-  sfx.bell(); toast(`☀️ Día ${S.dayN}: ¡la tienda abre!`); save();
+  EV.next = 70 + Math.random() * 90;
+  if (!CALM) { sfx.bell(); toast(`☀️ Día ${S.dayN}: ¡la tienda abre!`); }
+  save();
 }
 $('dayOk').addEventListener('click', () => claimSummary(false));
 $('dayAd').addEventListener('click', () => { $('dayOverlay').hidden = true; showAd(() => claimSummary(true), 'dia'); });
@@ -6137,7 +6198,7 @@ function frame(now) {
   if (creatorOn) creatorView(dt);
   else if (!S.over && $('dayOverlay').hidden && $('tutOverlay').hidden && $('decOverlay').hidden && $('sceneOverlay').hidden && $('surveyOverlay').hidden && $('albumOverlay').hidden && $('decorOverlay').hidden && $('weekOverlay').hidden && $('lawOverlay').hidden && $('staffOverlay').hidden && $('filmOverlay').hidden && $('xmasOverlay').hidden && !helpOpen()) {
     S.meta.playT = (S.meta.playT || 0) + dt; update(dt); updateDay(dt); updateMood(dt); updateExtras(dt); updateTrouble(dt); updateChores(dt); updateIncome(dt); updateTown(dt); updateGrid(); updateStorm(dt); xmasPlay(dt); }
-  gfxTick(now, dt); updateXmas(dt); renderer.render(scene, camera); updateLabels(dt);
+  gfxTick(now, dt); updateXmas(dt); lookRender(); updateLabels(dt);
   uiT += dt; if (uiT > .25) { uiT = 0; refreshWorld(); checkMission(); renderMood(); renderDaily(); renderWorks(); renderStalls(); renderZone(); renderTrouble(); renderTown(); renderStory(); renderExtras(); tidyHud(); renderTips(); renderHelp(); checkSurvey(); checkXmas(); }
   saveT += dt; if (saveT > 4) { saveT = 0; saveCleared(); save(); }
 }
@@ -6677,7 +6738,7 @@ function dailyNewDay() {
   }
 }
 function dailyAdd(k, n = 1) {
-  const d = S.meta.daily; if (!d || d.day !== todayKey() || S.tut < 2 || !lvlOn(8)) return;
+  const d = S.meta.daily; if (!d || d.day !== todayKey() || S.tut < 2) return;
   const m = d.list.find(x => x.k === k); if (!m || m.got >= m.goal) return;
   m.got = Math.min(m.goal, m.got + n);
   if (m.got >= m.goal) { sfx.mission(); toast(`✅ Misión del día: ${DAILY_KINDS[k].text(m.goal)}${dailyDone() ? ' · ¡Abre el cofre!' : ''}`); }
@@ -6705,7 +6766,7 @@ function saveStreak() {
 function renderDaily() {
   dailyNewDay(); watchDaily();
   const box = $('daily'), d = S.meta.daily;
-  box.hidden = S.tut < 2 || d.claimed || !lvlOn(8);
+  box.hidden = S.tut < 2 || d.claimed;
   if (box.hidden) return;
   const fold = S.meta.dailyFold ?? true, n = d.list.filter(m => m.got >= m.goal).length, ready = n === 3;
   const h = `<div class="mt"><span class="mk">📅 Misiones del día · ${n}/3</span><span class="dk">🔥 ${S.meta.dayStreak || 1}${fold ? ' ▸' : ' ▾'}</span></div>`
@@ -6777,7 +6838,6 @@ function renderWeek() {
 function weekLabel() {
   const b = $('weekBtn'), n = weekCount(), w = S.meta.weekly, t = w && weekDone() && !w.claimed ? '🗓️ Semana · ¡Cofre! 🎁' : `🗓️ Semana · ${n}/4`;
   if (b._t !== t) { b.textContent = t; b._t = t; }
-  b.hidden = !lvlOn(12);
 }
 function watchWeek() {
   weekState();
@@ -6881,13 +6941,12 @@ renderWorks();
 // The first zone follows the missions (the cashier always first); the other zones go from cheapest to dearest.
 const UPG_ORDER = ['cashier', 'bag', 'boots', 'sign', 'helper', 'carrier', 'dog', 'cashier2', 'workers', 'patrol'];
 // The meadow's broom and sack come first: without them the meadow cannot be cleaned
-const upgRank = id => { if (id === 'broom' || id === 'bin') return -3 + (id === 'bin'); if (id.startsWith('manager')) return 99; /* the manager is always last in its stall */ const i = UPG_ORDER.indexOf(id); return i >= 0 ? i : id.startsWith('fame') ? 50 : 40; };
+const upgRank = id => { if (id === 'broom' || id === 'bin') return -3 + (id === 'bin'); const i = UPG_ORDER.indexOf(id); return i >= 0 ? i : id.startsWith('fame') ? 50 : 40; };
 const upgDesc = p => {
   const r = p.ref, sh = r.shop || r.fame;
   if (r.fame) return `Todo lo de ${sh.name} se vende un 15% más caro por nivel`;
   if (r.shop) return p.id.startsWith('cashier2') ? `Cobra sola en la segunda caja de ${sh.name}` : `Cobra sola en la caja de ${sh.name}, así no tienes que cobrar tú`;
   if (r.attr) return 'Vende entradas';
-  if (r.manager) return 'Lleva esta zona por ti: cobra en las cajas, mete los billetes en tu cartera, arregla las averías y limpia los corrales. Así puedes olvidarte de ella';
   if (r.zoneWorker) {
     const zone = r.area || 1, more = S.lv[p.id] < zoneCap(r.zoneWorker, zone), who = r.zoneWorker === 'helper' ? critterOf(zone)[1].toLowerCase() : 'repartidor';
     if (!more) return r.zoneWorker === 'helper' ? `Los animalitos de esta zona cosechan más rápido y llevan más` : 'Los repartidores de esta zona van más rápido y llevan más';
@@ -6918,7 +6977,7 @@ function makeStallMesh(x, z, rot = 0) {
 }
 pads.filter(p => p.kind === 'upg' && !p.ref.attr).reduce((byArea, p) => { const a = p.ref.area || 1; (byArea[a] = byArea[a] || []).push(p); return byArea; }, []).forEach((list, area) => {
   if (!list) return;
-  const own = p => !p.ref.zoneWorker && !p.ref.manager, base = list.filter(own).length ? list.filter(own) : list; // the new zone workers do not move the stall
+  const base = list.filter(p => !p.ref.zoneWorker).length ? list.filter(p => !p.ref.zoneWorker) : list; // the new zone workers do not move the stall
   const cx = base.reduce((s, p) => s + p.x, 0) / base.length, cz = base.reduce((s, p) => s + p.z, 0) / base.length;
   const spot = STALL_SPOTS[area] || base.reduce((a, b) => (a.x - cx) ** 2 + (a.z - cz) ** 2 <= (b.x - cx) ** 2 + (b.z - cz) ** 2 ? a : b);
   const pad = makePad('stall-' + area, spot.x, spot.z, 'stall', { area, name: 'Mejoras', icon: '🛠️' });
@@ -6964,7 +7023,10 @@ function stallRows() {
     const c = upgCost(p);
     return `<div class="prow"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}${l ? '' : ' · ✨ ¡Nueva!'}</b>${upgDesc(p)}</span><button data-upg="${p.id}" ${S.coins < c ? 'disabled' : ''}><span class="coin"></span>${fmt(c)}</button></div>`;
   }).join('');
-  return rows + (hidden ? `<div class="prow locked"><span class="pi">❔</span><span class="pt2"><b>Y ${hidden} ${hidden > 1 ? 'mejoras más' : 'mejora más'} por descubrir</b></span></div>` : '');
+  const a = pad.ref.area, left = autoLeft(a);
+  const head = zoneAuto(a) ? `<div class="prow done"><span class="pi">✅</span><span class="pt2"><b>Esta zona ya va sola</b>Vende y cobra sin ti: puedes irte a otra zona</span></div>`
+    : left ? `<div class="prow"><span class="pi">🤖</span><span class="pt2"><b>Haz que vaya sola</b>Contrata a todos sus trabajadores (cajeras, ayudantes, repartidores): faltan ${left} ${left > 1 ? 'mejoras' : 'mejora'}</span></div>` : '';
+  return head + rows + (hidden ? `<div class="prow locked"><span class="pi">❔</span><span class="pt2"><b>Y ${hidden} ${hidden > 1 ? 'mejoras más' : 'mejora más'} por descubrir</b></span></div>` : '');
 }
 $('panelList').addEventListener('click', e => {
   const b = e.target.closest('button[data-upg]'); if (!b || b.disabled) return;
@@ -6974,7 +7036,26 @@ $('panelList').addEventListener('click', e => {
   completePad(p); stat('mejora', { mejora: p.id, nivel: S.lv[p.id] });
   $('panelList')._h = ''; openPanel('stall');
 });
+// v62: a zone whose workers (cashiers, harvesters, carriers) are all maxed runs on its own:
+// its customers never get tired and what they pay goes straight to the wallet.
+const AUTO = new Set(); let autoInit = false;
+const zoneWorkers = a => { const st = STALLS.find(s => s.ref.area === a); return st ? st.list.filter(p => p.ref.zoneWorker || p.id.startsWith('cashier')) : []; };
+// Every cashier, and one helper per field and the full crew of carriers (the extra speed levels are not needed)
+const autoNeed = p => p.ref.zoneWorker ? Math.min(p.ref.max, zoneCap(p.ref.zoneWorker, p.ref.area || 1)) : p.ref.max;
+const zoneAuto = a => AUTO.has(a || 1);
+const autoLeft = a => zoneWorkers(a).reduce((n, p) => n + Math.max(0, autoNeed(p) - S.lv[p.id]), 0);
+function updateAuto() {
+  STALLS.forEach(st => {
+    const a = st.ref.area, w = zoneWorkers(a), on = w.length > 0 && areaOpen(a) && w.every(p => S.lv[p.id] >= autoNeed(p));
+    if (on === AUTO.has(a)) return;
+    if (!on) { AUTO.delete(a); return; }
+    AUTO.add(a);
+    if (autoInit) { sfx.mission(); toast(`✅ ¡Esta zona ya va sola! Vende y cobra sin ti`); stat('zona_sola', { zona: a }); }
+  });
+  autoInit = true;
+}
 function renderStalls() {
+  updateAuto();
   if (stallShown && (!P.padOn || P.padOn.id !== stallShown)) stallShown = null;
   STALLS.forEach(s => { s.kiosk.visible = s.g.visible; });
 }
@@ -7058,7 +7139,6 @@ function startTrouble() {
   PATCHES.filter(p => unlocked(p.id) && reachable(p) && !troubleAt('patch:' + p.id)).forEach(p => opts.push(['crows', p]));
   PROCS.filter(b => isBuilt(b.id) && reachable(b) && !troubleAt(b.id)).forEach(b => opts.push(['broken', b]));
   ANIMALS.filter(b => isBuilt(b.id) && !b.dock && reachable(b) && !troubleAt(b.id) && builds[b.id].animals.some(a => a.m && !a.bee)).forEach(b => opts.push(['escaped', b]));
-  for (let i = opts.length - 1; i >= 0; i--) if (managed(opts[i][1].area)) opts.splice(i, 1); // a zone with a manager never breaks down
   if (!opts.length) return;
   const [kind, r] = pick(opts), t = { kind, r, area: r.area || 1 };
   if (kind === 'crows') {
@@ -7088,9 +7168,9 @@ function endTrouble(t) {
 function eventBusy() { return TROUBLES.length > 0 || thieves.length > 0 || !!ORDER || !!(xmasP && xmasP.order); }
 function updateTrouble(dt) {
   const zones = Object.keys(AREAS).filter(a => areaOpen(+a)).length;
-  if (S.tut >= 3 && S.mission >= 6) {
+  if (!CALM && S.tut >= 3 && S.mission >= 6) {
     troubleT -= dt;
-    if (troubleT <= 0) { if (eventBusy()) troubleT = 20; else { troubleT = (SIMPLE ? 360 : 80) + Math.random() * (SIMPLE ? 180 : 50); startTrouble(); } }
+    if (troubleT <= 0) { if (eventBusy()) troubleT = 20; else { troubleT = (SIMPLE ? 220 : 80) + Math.random() * (SIMPLE ? 120 : 50); startTrouble(); } }
   }
   for (const t of [...TROUBLES]) {
     pulse(t.sign, 1.3); if (t.ring) t.ring.scale.setScalar(t.fix > 0 ? 1 : 1 + .08 * Math.sin(performance.now() / 150));
@@ -7125,7 +7205,7 @@ function updateTrouble(dt) {
 // The customers who would only pay to Sonia (purple hat) were removed in v52: they held up the line and annoyed players
 // v59: Sonia cannot be at every till. After mission 8 a customer left alone at a till pays by itself after a while (SELF_PAY s)
 const SELF_PAY = 8;
-const servedFor = c => c.shop.servedAt[c.till] || (c.state === 'pay' && managed(c.shop.area)) || (S.mission >= 8 && c.state === 'pay' && (c.selfT || 0) > SELF_PAY);
+const servedFor = c => c.shop.servedAt[c.till] || (S.mission >= 8 && c.state === 'pay' && (c.selfT || 0) > SELF_PAY);
 function renderTrouble() {
   // Only the first problem gets a line; the rest are counted, so the side panel stays short
   const all = [...TROUBLES.map(t => `${t.text} · ${zoneName(t.area)}`)];
@@ -7138,11 +7218,9 @@ function renderTrouble() {
 // and cleans a pen by standing a moment on its ring. A dry field grows at a third of the speed and a dirty pen makes half; nothing stops.
 if (!S.water || typeof S.water !== 'object') S.water = {};
 if (!S.dirt || typeof S.dirt !== 'object') S.dirt = {};
-const choresOn = () => S.tut >= 3 && S.mission >= 5;
+const choresOn = () => !CALM && S.tut >= 3 && S.mission >= 5;
 const waterSecs = () => (SIMPLE ? 480 : 210) * (1 + .08 * S.lv.water);
-// Watering is off in the simple mode: nobody understood it (12 nov 2026). The code stays for later
-const waterOn = () => !SIMPLE && choresOn();
-const waterF = p => waterOn() && (S.water[p.id] ?? 1) <= 0 ? .33 : 1;
+const waterF = p => choresOn() && (S.water[p.id] ?? 1) <= 0 ? .33 : 1;
 const penDirty = b => !b.dock && choresOn() && (S.dirt[b.id] || 0) >= 1;
 const choreSigns = {}, cleanRings = {};
 function choreSign(key, icon, x, z, on) {
@@ -7154,13 +7232,12 @@ let choreT = 0, cleanT = 0, cleanPen = null, choreHelp = { water: false, dirt: f
 function updateChores(dt) {
   if (!choresOn()) return;
   const fields = PATCHES.filter(p => unlocked(p.id) && reachable(p));
-  if (waterOn()) fields.forEach(p => { S.water[p.id] = Math.max(0, (S.water[p.id] ?? 1) - dt / waterSecs()); });
-  else fields.forEach(p => { S.water[p.id] = 1; choreSign('w' + p.id, '💧', 0, 0, false); });
+  fields.forEach(p => { S.water[p.id] = Math.max(0, (S.water[p.id] ?? 1) - dt / waterSecs()); });
   const pens = ANIMALS.filter(b => isBuilt(b.id) && !b.dock && reachable(b));
-  pens.forEach(b => { S.dirt[b.id] = managed(b.area) ? 0 : Math.min(1, (S.dirt[b.id] || 0) + dt / (SIMPLE ? 480 : 240)); });
+  pens.forEach(b => { S.dirt[b.id] = Math.min(1, (S.dirt[b.id] || 0) + dt / (SIMPLE ? 480 : 240)); });
   // Watering: walking among a field's plants fills it up
   choreT -= dt;
-  if (waterOn() && choreT <= 0) {
+  if (choreT <= 0) {
     choreT = .2;
     const pl = plants.find(q => (q.x - P.x) ** 2 + (q.z - P.z) ** 2 < .8 && fields.includes(q.patch));
     if (pl && S.water[pl.patch.id] < .9) { S.water[pl.patch.id] = 1; sfx.drop(); puff(P.x, .4, P.z, 0x5aa0e8, 10, 1.2, 2.5); burst(P.x, 1.8, P.z, '💧 ¡Regado!', 'white'); }
@@ -7190,28 +7267,9 @@ function updateChores(dt) {
 // The chip at the top says how many chores are waiting, so they are not forgotten
 function choreChip() {
   if (!choresOn()) return '';
-  const dry = !waterOn() ? 0 : PATCHES.filter(p => unlocked(p.id) && reachable(p) && (S.water[p.id] ?? 1) <= 0).length;
+  const dry = PATCHES.filter(p => unlocked(p.id) && reachable(p) && (S.water[p.id] ?? 1) <= 0).length;
   const dirty = ANIMALS.filter(b => isBuilt(b.id) && !b.dock && reachable(b) && (S.dirt[b.id] || 0) >= 1).length;
   return (dry ? `<span class="chip water">💧 ${dry} ${dry > 1 ? 'campos' : 'campo'} sin agua</span>` : '') + (dirty ? `<span class="chip water">🧹 ${dirty} ${dirty > 1 ? 'corrales sucios' : 'corral sucio'}</span>` : '');
-}
-// Workshops whose raw goods come from another zone (the Valley's popcorn stand needs corn from the animal farm, the ice cream
-// parlour milk from the dairy…) get them by van: from the shop that sells them, or straight from the farm's pile. Nobody had to walk across the map
-const farInput = b => b.input && !PATCHES.some(p => p.crop === b.input && p.area === b.area) && !ANIMALS.some(a => a.output === b.input && a.area === b.area) && !PROCS.some(q => q.output === b.input && q.area === b.area);
-let vanT = 0, vanSaid = false;
-function updateVans(dt) {
-  if ((vanT -= dt) > 0) return; vanT = 2.5;
-  PROCS.forEach(b => {
-    if (!isBuilt(b.id) || !farInput(b) || troubleAt(b.id)) return;
-    const st = pstate(b.id); if (st.in >= 4) return;
-    const src = [...ANIMALS, ...PROCS].find(a => a.output === b.input && isBuilt(a.id) && pstate(a.id).out > 0);
-    const sh = shopFor(b.input), stock = sh && S.shops[sh.id] && S.shops[sh.id].stock;
-    if (src) pstate(src.id).out--;
-    else if (stock && stock[b.input] > 0) { stock[b.input]--; sh.dirty = true; }
-    else return;
-    st.in++;
-    if (Math.hypot(P.x - b.x, P.z - b.z) < 14) burst(b.x, 2.6, b.z, `🚚 ${ITEMS[b.input].icon}`, 'white');
-    if (!vanSaid && !S.meta.tips.van) { vanSaid = S.meta.tips.van = true; toast(`🚚 Una furgoneta lleva sola ${ITEMS[b.input].name.toLowerCase()} ${ITEMS[b.input].icon} a ${b.name.toLowerCase()}: no tienes que cruzar el mapa`); }
-  });
 }
 
 /* ================= Tycoon layer: 😊 morale, ⭐ trust and decision cards (Frostpunk style) ================= */
@@ -8357,9 +8415,8 @@ function seaPanel() {
   if (!p) {
     const yard = YARD.map(u => { const l = S.sea.lv[u.id], c = yardCost(u), max = l >= u.max; return `<div class="prow ${max ? 'done' : ''}"><span class="pi">${u.icon}</span><span class="pt2"><b>${u.name} · Nv ${l}</b>${u.text}</span>${max ? '<button disabled>Máx</button>' : `<button data-yard="${u.id}" ${S.coins < c ? 'disabled' : ''}><span class="coin"></span>${fmt(c)}</button>`}</div>`; }).join('');
     const faro = S.sea.faro ? '' : `<div class="prow"><span class="pi">🗼</span><span class="pt2"><b>Faro</b>Avisa de las tormentas y hacen la mitad de daño</span><button data-faro="1" ${S.coins < FARO_COST ? 'disabled' : ''}><span class="coin"></span>${fmt(FARO_COST)}</button></div>`;
-    const un = unloadInfo(), unload = un.n ? `<div class="prow"><span class="pi">📦</span><span class="pt2"><b>Descargar la bodega</b>${un.farm ? `${un.farm} de la granja van a sus tiendas` : ''}${un.farm && un.sea ? ' · ' : ''}${un.sea ? `${un.sea} del mar se venden en el puerto` : ''}</span><button data-unload="1">${un.coins ? `<span class="coin"></span>+${fmt(un.coins)}` : 'Descargar'}</button></div>` : '';
     return { title: '⚓ Tu muelle', sub: `Bodega ${seaUsed()}/${seaCap()}: ${holdRows()}. Lo que llevas encima se carga solo al pisar el círculo.`,
-      rows: unload + `<div class="prow"><span class="pi">⛵</span><span class="pt2"><b>Salir a navegar</b>Abre el mapa y elige adónde vas</span><button data-chart="1">🗺️ Mapa</button></div>` + yard + faro };
+      rows: `<div class="prow"><span class="pi">⛵</span><span class="pt2"><b>Salir a navegar</b>Abre el mapa y elige adónde vas</span><button data-chart="1">🗺️ Mapa</button></div>` + yard + faro };
   }
   const own = Object.keys(S.sea.hold).filter(k => S.sea.hold[k] > 0 && seaSell(p, k) > 0);
   const sell = own.map(k => { const v = seaSell(p, k), n = S.sea.hold[k]; return `<div class="prow"><span class="pi">${seaThing(k).icon}</span><span class="pt2"><b>${seaThing(k).name} × ${n}</b>Pagan ${fmt(v)} cada uno${priceTag(p, k)}</span><button data-sell="${k}"><span class="coin"></span>+${fmt(v * n)}</button></div>`; }).join('');
@@ -8371,23 +8428,6 @@ function seaPanel() {
   const foot = SEA.land ? '<div class="prow"><span class="pi">⛵</span><span class="pt2"><b>Subir al barco</b>Seguir navegando</span><button data-aboard="1">Subir</button></div>' : `<div class="prow"><span class="pi">🚶</span><span class="pt2"><b>Bajar a la isla</b>Recoge ${COMM[p.wild].name.toLowerCase()} ${COMM[p.wild].icon} y planta huertos de ${COMM[p.crop].name.toLowerCase()} ${COMM[p.crop].icon}</span><button data-ashore="1">Bajar</button></div>`;
   return { title: `${p.icon} ${p.name}`, sub: `${p.text} Bodega ${seaUsed()}/${seaCap()}. También compran: ${wants}.`, rows: foot + order + sell + buy };
 }
-// Back at your own pier the hold can be emptied: farm goods go to the counter of the shop that sells them,
-// and the sea's goods are sold at the port (for less than the islands pay, but nothing gets stuck on board)
-const homePay = k => COMM[k] ? Math.max(1, Math.round(COMM[k].v * priceF())) : 0;
-function unloadInfo() {
-  const h = S.sea.hold; let n = 0, farm = 0, sea = 0, coins = 0;
-  Object.keys(h).forEach(k => { const c = h[k] || 0; if (c <= 0) return; n += c; if (COMM[k]) { sea += c; coins += homePay(k) * c; } else if (shopFor(k)) farm += c; else { sea += c; coins += Math.max(1, Math.round((ITEMS[k] ? ITEMS[k].value : 1) * priceF())) * c; } });
-  return { n, farm, sea, coins };
-}
-function unloadHold() {
-  const h = S.sea.hold, { coins } = unloadInfo(); let farm = [];
-  Object.keys(h).forEach(k => { const c = h[k] || 0; if (c > 0 && !COMM[k] && shopFor(k)) for (let i = 0; i < c; i++) farm.push(k); });
-  Object.keys(h).forEach(k => delete h[k]);
-  if (farm.length) deliverToCounter(farm);
-  if (coins) { addCoins(coins); S.sea.profit += coins; flyCoins(P.x, 1.5, P.z, 10); }
-  sfx.mission(); toast(`📦 ¡Bodega descargada!${farm.length ? ` ${farm.length} cosas a las tiendas.` : ''}${coins ? ` +${fmt(coins)} monedas.` : ''}`);
-  stat('barco', { accion: 'descarga', granja: farm.length, monedas: coins });
-}
 function seaOrder(p) {
   const day = S.dayN || 0; let o = S.sea.orders[p.id];
   if (!o || o.day !== day) { const goods = shipGoods(); if (!goods.length) return null; o = S.sea.orders[p.id] = { k: goods[Math.floor(Math.random() * goods.length)], need: Math.min(seaCap(), 4 + Math.floor(Math.random() * 5)), day, done: false }; }
@@ -8398,7 +8438,6 @@ $('panelList').addEventListener('click', e => {
   const b = e.target.closest('button, [data-aim]'); if (!b || b.disabled) return;
   const d = b.dataset, p = SEA.panelPort, h = S.sea.hold;
   if (d.chart) { sfx.drop(); openSeaMap(); return; }
-  if (d.unload) { unloadHold(); $('coinsTxt').textContent = fmt(S.coins); openSeaPanel(null); save(); return; }
   if (d.aim) { SEA.aim = d.aim; SEA.mapOpen = false; sfx.drop(); if (SEA.on) $('panelOverlay').hidden = true; else setSail(); return; }
   if (d.home) { SEA.mapOpen = false; $('panelOverlay').hidden = true; toast('⚓ Marino te lleva de vuelta a tu muelle'); landHome(); return; }
   if (d.ashore) { goAshore(p); return; }
@@ -8816,50 +8855,32 @@ const SURVEY = [
   { id: 'fluidez', q: '¿Cómo va en tu móvil?', a: ['Fluido', 'Algún tirón', 'Va mal'] },
   { id: 'volver', q: '¿Seguirías jugando mañana?', a: ['Sí', 'Puede', 'No'] },
 ];
-// The second survey (12 nov 2026), at 50 minutes, asks about what came later. A written comment in either one earns a unique outfit
-const SURVEY2_AT = 50 * 60;
-const SURVEY2 = [
-  { id: 'nota', q: '¿Y ahora, cuánto te gusta?', row: true, a: ['😣', '😕', '😐', '🙂', '😍'] },
-  { id: 'nuevo', q: '¿Qué te ha gustado más de lo que has ido abriendo?', a: ['Nuevas zonas', 'El encargado', 'Las cámaras', 'El cofre de cada día', 'Otros barrios', 'Nada en especial'] },
-  { id: 'mas', q: '¿Qué te haría jugar más cada día?', a: ['Más regalos diarios', 'Más edificios y zonas', 'Eventos especiales', 'Jugar con amigos', 'Una historia', 'Nada'] },
-  { id: 'lio', q: '¿Hay algo que no entiendes?', a: ['Nada, todo claro', 'Las mejoras', 'Qué hacer después', 'El barco', 'El cine', 'Los barrios'] },
-  { id: 'volver', q: '¿Seguirías jugando la semana que viene?', a: ['Sí', 'Puede', 'No'] },
-];
-let surveyN = 1; const surveyQ = () => surveyN === 2 ? SURVEY2 : SURVEY;
 const surveyA = {};
 function renderSurvey() {
-  $('surveyQs').innerHTML = surveyQ().map(s => `<div class="crow"><span>${s.q}</span><div class="opts${s.row ? ' emoji' : ''}">`
+  $('surveyQs').innerHTML = SURVEY.map(s => `<div class="crow"><span>${s.q}</span><div class="opts${s.row ? ' emoji' : ''}">`
     + s.a.map((a, i) => `<button class="opt${surveyA[s.id] === i ? ' on' : ''}" data-q="${s.id}" data-i="${i}">${a}</button>`).join('') + '</div></div>').join('');
-  const left = surveyQ().filter(s => surveyA[s.id] === undefined).length;
+  const left = SURVEY.filter(s => surveyA[s.id] === undefined).length;
   $('surveySend').disabled = left > 0; $('surveySend').textContent = left ? `Faltan ${left} ${left === 1 ? 'respuesta' : 'respuestas'}` : '📨 Enviar y seguir jugando';
 }
 function surveyBlocked() { return creatorOn || S.over || !$('pauseOverlay').hidden || !$('dayOverlay').hidden || !$('tutOverlay').hidden || !$('decOverlay').hidden || !$('sceneOverlay').hidden || !$('feedbackOverlay').hidden || !$('albumOverlay').hidden || !$('xmasOverlay').hidden || $('menu').hidden === false; }
 // Checked a few times per second: as soon as nothing else is open after 20 minutes of play, the survey comes up and cannot be skipped
 function checkSurvey() {
-  const t = S.meta.playT || 0;
-  if (S.meta.survey && !S.meta.survey2 && !S.meta.survey2Told && t >= SURVEY2_AT - 300) { S.meta.survey2Told = 1; toast('📋 En 5 minutos llega una encuesta cortita. ¡Si escribes un comentario ganas un traje único 🏅!'); }
-  const n = !S.meta.survey ? (t >= SURVEY_AT ? 1 : 0) : !S.meta.survey2 && t >= SURVEY2_AT ? 2 : 0;
-  if (!n || !$('surveyOverlay').hidden || surveyBlocked()) return;
-  surveyN = n; Object.keys(surveyA).forEach(k => delete surveyA[k]); $('surveyText').value = '';
-  $('surveyTitle').textContent = n === 2 ? '📋 ¡Última encuesta, prometido!' : '📋 ¡Nos ayudas con esto?';
-  $('surveyIntro').textContent = n === 2 ? 'Llevas casi una hora jugando: tu opinión vale oro. Son 5 toques.' : 'Eres de los primeros en probar el juego. Son 5 toques y el juego sigue justo donde estabas.';
-  renderSurvey(); $('surveyOverlay').hidden = false; stat('encuesta_ofrecida', { numero: n });
+  if (S.meta.survey || (S.meta.playT || 0) < SURVEY_AT || !$('surveyOverlay').hidden || surveyBlocked()) return;
+  renderSurvey(); $('surveyOverlay').hidden = false; stat('encuesta_ofrecida');
 }
 $('surveyQs').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   surveyA[b.dataset.q] = +b.dataset.i; sfx.drop(); renderSurvey();
 });
 $('surveySend').addEventListener('click', () => {
-  const Q = surveyQ(); if (Q.some(s => surveyA[s.id] === undefined)) return;
-  const answers = {}; Q.forEach(s => { answers[s.id] = s.id === 'nota' ? surveyA.nota + 1 : s.a[surveyA[s.id]]; });
+  if (SURVEY.some(s => surveyA[s.id] === undefined)) return;
+  const answers = {}; SURVEY.forEach(s => { answers[s.id] = s.id === 'nota' ? surveyA.nota + 1 : s.a[surveyA[s.id]]; });
   const comment = $('surveyText').value.trim();
-  sendMail(`📋 Encuesta ${surveyN}: ${answers.nota}/5 de ${who()}`, Q.map(s => `${s.q} ${answers[s.id]}${s.id === 'nota' ? '/5' : ''}`).join('\n')
+  sendMail(`📋 Encuesta: ${answers.nota}/5 de ${who()}`, SURVEY.map(s => `${s.q} ${answers[s.id]}${s.id === 'nota' ? '/5' : ''}`).join('\n')
     + `\n\nComentario: ${comment || '(sin comentario)'}\n\n— ${progressText()}`);
-  stat('encuesta', { ...answers, numero: surveyN, comentario: comment.slice(0, 500) });
-  S.meta[surveyN === 2 ? 'survey2' : 'survey'] = { t: Math.round(S.meta.playT || 0), v: GAME_VERSION };
-  const prize = comment.replace(/\s+/g, ' ').length >= 12 && !S.meta.goldTester; if (prize) S.meta.goldTester = 1;
-  save(); $('surveyOverlay').hidden = true; last = performance.now(); sfx.mission();
-  toast(prize ? '🏅 ¡Gracias! Has ganado el traje único «Probador de oro». Póntelo en ☰ → 👗 Aspecto' : comment ? '¡Gracias por ayudarnos! 💛' : '¡Gracias! 💛 La próxima vez, con un comentario escrito ganas un traje único 🏅');
+  stat('encuesta', { ...answers, comentario: comment.slice(0, 500) });
+  S.meta.survey = { t: Math.round(S.meta.playT || 0), v: GAME_VERSION }; save();
+  $('surveyOverlay').hidden = true; last = performance.now(); sfx.mission(); toast('¡Gracias por ayudarnos! 💛');
 });
 
 /* ================= Collections ================= */
@@ -8890,7 +8911,7 @@ function collectFind(onlyId) {
   }
   save();
 }
-function collectRoll() { if (S.mission >= 3 && lvlOn(15) && Math.random() < DROP_CHANCE) collectFind(); }
+function collectRoll() { if (S.mission >= 3 && Math.random() < DROP_CHANCE) collectFind(); }
 function renderAlbums() {
   const bonus = Math.round((S.meta.albumBonus || 0) * 100);
   $('albumTop').textContent = bonus ? `Tus álbumes completos te dan +${bonus} % de monedas para siempre.` : `Salen al cosechar y en el cofre del día. Cada álbum completo da +3 % de monedas para siempre y ⭐ ${ALBUM_STARS}.`;
@@ -9032,7 +9053,7 @@ function santaArrive() {
 }
 function santaLeave(done) {
   const p = xmasP.santa; p.g.visible = false; puff(p.g.position.x, 1, p.g.position.z, 0xffffff, 16, 1.5, 3); xmasP.order = null; xmasP.wait = 170 + Math.random() * 80;
-  if (!done) { toast('🎅 Papá Noel se ha ido. ¡Volverá con otro pedido!'); stat('papa_noel', { accion: 'se_va' }); return; }
+  if (!done) { if (!CALM) toast('🎅 Papá Noel se ha ido. ¡Volverá con otro pedido!'); stat('papa_noel', { accion: 'se_va' }); return; }
   const v = Math.max(1, incMin(2 + xmasP.worth * .5)); addCoins(v); giveStars(1); flyCoins(P.x, 1.5, P.z, 14); sfx.mission(); burst(P.x, 2.3, P.z, '🎅 +' + fmt(v));
   toast(`🎅 ¡Jo, jo, jo! +${fmt(v)} monedas y ⭐ 1`); const prize = Math.random(); if (prize < .35) setTimeout(() => collectFind('navidad'), 2400); else if (prize < .6) setTimeout(giveDecor, 2400);
   stat('papa_noel', { accion: 'cumplido' }); save();
@@ -9195,7 +9216,7 @@ addEventListener('keydown', e => {
   else if (e.key === 'Escape' && !$('pauseOverlay').hidden) pauseOff();
 });
 // The guide and the shopping list stop the game too, so it can be read calmly (34-loop.js)
-function helpOpen() { return !$('pauseOverlay').hidden || !$('titleOverlay').hidden || (!$('panelOverlay').hidden && (panelKind === 'help' || panelKind === 'buy' || panelKind === 'anger')); }
+function helpOpen() { return window.adBusy || !$('pauseOverlay').hidden || !$('titleOverlay').hidden || (!$('panelOverlay').hidden && (panelKind === 'help' || panelKind === 'buy' || panelKind === 'anger')); }
 
 /* ---------- 🛒 What can be bought now ---------- */
 function buyWhat(p) {
@@ -9243,9 +9264,8 @@ const HELP = [
   ['🛠️', 'Mejoras y ayudantes', 'Cajeras, cesta más grande, botas, ardillas que cosechan… se compran en el puesto «🛠️ Mejoras» de cada zona (el del toldo de rayas rojas). Písalo y toca el precio de lo que quieras.'],
   ['🚪', 'Zonas nuevas', 'Las verjas también tienen su círculo con precio. Algunas zonas nuevas están llenas de basura: bárrela andando por encima y vacía el saco en el contenedor 🗑️. Limpia, ya se puede construir.'],
   ['🧭', 'Si no sabes qué hacer', 'Sigue la flecha: te lleva a tu misión (la pastilla de arriba). Si queda fuera de la pantalla, sale una flecha en el borde. El botón 🛒 de la derecha te enseña todo lo que puedes comprar: toca «📍 Ir».'],
-  ['😠', 'El enfado', 'Sube cuando los clientes esperan: porque no hay lo que quieren en el mostrador o porque nadie les cobra. Debajo de la barra pone qué lo está subiendo; tócala para verlo entero. Al 100 % pierdes el dinero del día.'],
-  ['🧑‍💼', 'Encargado', 'Es la última mejora del puesto 🛠️ de cada zona: cuando has comprado todo lo demás, puedes contratar un encargado: esa zona cobra sola, el dinero va a tu cartera y no se avería ni se ensucia.'],
-  ['🎥', 'La cámara', 'El botón de la cámara cambia entre 4 vistas: normal, cerca, desde arriba y todo el mapa. 🔄 gira la vista.'],
+  ['✅', 'Zonas que van solas', 'Si un cliente espera demasiado, se va sin comprar: nada más. Cuando contratas a todos los trabajadores de una zona (cajeras, ayudantes y repartidores), esa zona vende y cobra sola y puedes olvidarte de ella. En el puesto 🛠️ pone cuántas mejoras faltan.'],
+  ['🗺️', 'La cámara', '🗺️ enseña la granja desde arriba. 🔄 gira la vista; si lo arrastras, la inclinas.'],
   ['⏸️', 'Pausa', 'El botón ⏸️ para el juego. Si sales de la app, se pausa solo.'],
   ['🎁', 'Volver cada día', 'Cada día hay 3 misiones nuevas con cofre, y el cofre 🎁 de arriba vale más cuantos más días seguidos juegues.'],
 ];
@@ -9477,42 +9497,6 @@ if (awayCoins) {
   }, 700);
 }
 
-/* ================= New look on trial: cartoon outlines ================= */
-// Only with ?graficos=nuevos (GFX.v2). Each solid thing gets a dark shell drawn inside out and pushed a little along
-// its normals, so it shows as a soft ink line around people, buildings, fences and trees. Flat ground pieces are left alone
-const INK = (() => {
-  if (!GFX.v2) return null;
-  const make = w => { const m = new T.MeshBasicMaterial({ color: 0x3b2a22, side: T.BackSide, fog: true });
-    m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed += normalize(normal) * ${w.toFixed(3)};`); };
-    m.customProgramCacheKey = () => 'ink' + w; return m; };
-  return { thin: make(.009), mid: make(.018), wide: make(.03) };
-})();
-const FLAT_GEO = ['PlaneGeometry', 'RingGeometry', 'CircleGeometry', 'PlaneBufferGeometry', 'RingBufferGeometry', 'CircleBufferGeometry'];
-function inkOn(root) {
-  if (!INK) return root;
-  const list = [];
-  root.traverse(o => {
-    if (!o.isMesh || o.isInstancedMesh || o.userData.ink || o.userData.isInk || !o.geometry || FLAT_GEO.includes(o.geometry.type)) return;
-    const mt = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (!mt || mt.transparent || mt.isSpriteMaterial || mt.isShaderMaterial || mt.side === T.BackSide) return;
-    if (!o.geometry.attributes.normal) return;
-    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
-    const r = o.geometry.boundingSphere.radius; if (r < .06 || r > 14) return;
-    const box = o.geometry.boundingBox || (o.geometry.computeBoundingBox(), o.geometry.boundingBox);
-    if (box.max.y - box.min.y < .05) return; // flat things on the ground
-    list.push(o);
-  });
-  list.forEach(o => { o.userData.ink = true; const r = o.geometry.boundingSphere.radius, s = new T.Mesh(o.geometry, r < .25 ? INK.thin : r < 1 ? INK.mid : INK.wide); s.userData.isInk = true; s.castShadow = false; s.receiveShadow = false; s.raycast = () => {}; o.add(s); });
-  return root;
-}
-if (INK) {
-  inkOn(scene);
-  const mp = makePerson; makePerson = o => { const p = mp(o); inkOn(p.g); return p; };
-  const ms = makeSonia; makeSonia = id => { const x = ms(id); inkOn(x.g); return x; };
-  // Things built or shown later (shops, workshops, decorations) are picked up every few seconds
-  let inkT = 0; const upd = update; update = dt => { upd(dt); if ((inkT -= dt) <= 0) { inkT = 3; inkOn(scene); } };
-}
-
 /* ================= Tips: each new system explains itself the first time it shows up ================= */
 // The opening tutorial stays short. Daily missions, morale and decisions, chores, mishaps, timed works and dirty zones
 // each get one or two cards the first time they appear (once per player, S.meta.tips), in the tutorial's own window.
@@ -9527,8 +9511,8 @@ const TIPS = [
     { icon: '🗺️', title: 'Abre el mapa y zarpa', text: 'Al pisar el círculo sale el muelle. Abre el mapa, toca una isla y el barco sale. Lo manejas con el dedo.' },
     { icon: '📈', title: 'Compra barato, vende caro', text: 'Cada isla paga distinto y los precios cambian cada día. Baja a las islas: hay cosas que recoger y sitio para tus huertos.' },
   ] },
-  { id: 'cam', line: '🎥 Toca la cámara para ver de otra forma', when: () => S.mission >= 3, cards: [
-    { icon: '🎥', title: 'Mueve la cámara', text: 'Toca el botón de la cámara para cambiar entre 4 vistas: normal, cerca, desde arriba y todo el mapa. 🔄 gira la vista.' },
+  { id: 'cam', line: '🎥 Arrastra 🔄 para girar la vista', when: () => S.mission >= 3, cards: [
+    { icon: '🎥', title: 'Mueve la cámara', text: 'Arrastra el botón 🔄 para girar y subir o bajar la vista, o usa un segundo dedo mientras andas. Un toque en 🔄 la deja recta otra vez.' },
   ] },
   { id: 'film', line: '🎬 Pisa el círculo rosa del plató', when: () => filmHere(), cards: [
     { icon: '🎬', title: 'Vas a dirigir películas', text: 'Pisa el círculo rosa del plató y elige un guion. Después lleva allí lo que pide, y el decorado se irá montando.' },
@@ -9543,7 +9527,8 @@ const TIPS = [
     { icon: '😊', title: 'Ánimo y Confianza', text: 'Arriba ves el 😊 ánimo de tus trabajadores (si está alto van más rápido) y la ⭐ confianza de los vecinos (si está alta vienen más clientes).' },
     { icon: '❓', title: 'Tú decides', text: 'Una vez al día tendrás que tomar una decisión. Cada opción tiene algo bueno y algo malo: piénsalo bien.' },
   ] },
-  { id: 'chores', line: '🧹 Corral sucio: quédate en su círculo azul', when: () => choresOn() && ANIMALS.some(b => isBuilt(b.id) && !b.dock && (S.dirt[b.id] || 0) >= 1), cards: [
+  { id: 'chores', line: '💧 Pasa por el campo para regarlo', when: () => choresOn(), cards: [
+    { icon: '💧', title: 'Riega los campos', text: 'Cuando sale una gota 💧 encima de un campo, pasa por dentro para regarlo. Si no, crece muy despacio.' },
     { icon: '🧹', title: 'Limpia los corrales', text: 'Un corral sucio 🧹 produce la mitad. Para limpiarlo, quédate en el círculo azul que sale a su lado hasta que se llene.' },
   ] },
   { id: 'trouble', line: '🔧 ¡Algo falla! Sigue la flecha', when: () => TROUBLES.length > 0, cards: [
@@ -9566,23 +9551,7 @@ function coachNow() {
   if (S.mission < 8 && cs.some(c => c.state === 'pay' && !servedFor(c)) && !(S.lv.cashier > 0)) return '💵 Ponte en la caja para cobrar';
   if (S.earned <= 25 && fs.cash > 0) return '💰 Coge los billetes del suelo';
   if (coachTip && performance.now() - tipT < 7000) return coachTip;
-  return stuckLine();
-}
-// «I don't know what to do» (the survey's top complaint): after 40 s on the same mission, a line says what is missing,
-// for 8 s every half minute, so it helps without staying on screen
-let stuckM = -1, stuckAt = 0;
-function missionCost() {
-  const m = MISSIONS[S.mission], t = m && m.target && m.target(); if (!t) return null;
-  if (t.stall && t.ref && UPGRADES[t.id]) return upgCost(t);
-  if (t.info && t.info.cost) return t.info.cost - (S.paid[t.id] || 0);
-  return null;
-}
-function stuckLine() {
-  if (S.tut < 2 || SEA.on) return '';
-  const now = performance.now(); if (stuckM !== S.mission) { stuckM = S.mission; stuckAt = now; return ''; }
-  const t = (now - stuckAt) / 1000; if (t < 40 || (t - 40) % 30 > 8) return '';
-  const c = missionCost(); if (c === null || c <= 0) return '';
-  return S.coins < c ? `💰 Te faltan ${fmt(c - S.coins)} monedas: cosecha y vende en el mostrador` : '➡️ ¡Ya puedes! Sigue la flecha amarilla';
+  return '';
 }
 function renderTips() {
   const busy = creatorOn || sceneQueue || !$('creator').hidden || document.querySelector('.overlay:not([hidden])');
