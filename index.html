@@ -1951,7 +1951,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
   try {
     const q = (location.search.match(/[?&]lang=(es|en)/) || [])[1], s = localStorage.getItem('huerto-lang');
     if (q) localStorage.setItem('huerto-lang', q);
-    L = q || s || ((navigator.language || 'es').slice(0, 2).toLowerCase() === 'es' ? 'es' : 'en');
+    L = q || s || (window.CRAZY ? 'en' : (navigator.language || 'es').slice(0, 2).toLowerCase() === 'es' ? 'es' : 'en'); // CrazyGames wants English first
   } catch (e) {}
   window.GAME_LANG = L; document.documentElement.lang = L;
   document.body.prepend(document.getElementById('pg-' + L).content.cloneNode(true));
@@ -2320,8 +2320,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '67';
-const BUILD_DATE = '10/12/2026 22:11';
+const GAME_VERSION = '68';
+const BUILD_DATE = '12/12/2026 01:53';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -2692,6 +2692,8 @@ let SLOT = 1; try { SLOT = Math.min(SLOTS, Math.max(1, +localStorage.getItem(SLO
 const SAVE_KEY = slotKey(SLOT), OLD_SAVE_KEY = 'huerto-sonia-v3';
 // The title screen shows when the game is opened, not when the game itself reloads (moving map, changing slot…)
 let TITLE_ON = true; try { if (sessionStorage.getItem('huerto-directo')) { TITLE_ON = false; sessionStorage.removeItem('huerto-directo'); } } catch {}
+// CrazyGames: a new player goes straight into the game (no title, no character creator); the title comes back once there is a game saved
+try { if (window.CRAZY && !localStorage.getItem(SAVE_KEY)) TITLE_ON = false; } catch {}
 function reloadGame() { try { sessionStorage.setItem('huerto-directo', '1'); } catch {} location.reload(); }
 // What belongs to the player and goes with them to every map; everything else belongs to one farm
 // v61 «un solo pueblo»: the coins are one wallet for every neighbourhood (barrio); nothing starts from zero any more
@@ -2960,7 +2962,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 /* ================= Sound ================= */
 let actx = null;
 function beep(freq, dur = .08, type = 'square', vol = .045, slide = 0) {
-  if (!S.sound || window.adBusy) return; // quiet while an ad plays
+  if (!S.sound || window.adBusy || window.cgMute) return; // quiet while an ad plays
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
@@ -6636,18 +6638,13 @@ function updateLabels(dt) {
   else if (bb.classList.contains('on') || bb.textContent !== '📺 ×2') { bb.textContent = '📺 ×2'; bb.classList.remove('on'); }
 }
 
-/* ================= Rewarded ad (simulated until the game ships as an app) ================= */
+/* ================= Rewarded ad: the ×2 button (the ad itself is showAd in 31-extras.js) ================= */
 let adTimer = null;
 $('boostBtn').addEventListener('click', () => { if (boosted()) return; $('adOverlay').hidden = false; $('adOffer').hidden = false; $('adPlaying').hidden = true; });
 $('adCancel').addEventListener('click', () => { $('adOverlay').hidden = true; });
 $('adWatch').addEventListener('click', () => {
-  $('adOffer').hidden = true; $('adPlaying').hidden = false;
-  let n = 3; $('adCount').textContent = n;
-  clearInterval(adTimer);
-  adTimer = setInterval(() => {
-    n--; $('adCount').textContent = n;
-    if (n <= 0) { clearInterval(adTimer); $('adOverlay').hidden = true; S.boostUntil = Date.now() + 5 * 60 * 1000; stat('anuncio_visto', { sitio: 'x2' }); save(); toast('¡Ganancias ×2 durante 5 minutos!'); sfx.mission(); }
-  }, 1000);
+  $('adOverlay').hidden = true;
+  showAd(() => { S.boostUntil = Date.now() + 5 * 60 * 1000; save(); toast('¡Ganancias ×2 durante 5 minutos!'); sfx.mission(); }, 'x2');
 });
 // The vehicle button goes round on foot → tractor → mower, skipping the ones not bought yet
 $('tractorBtn').addEventListener('click', () => {
@@ -7009,6 +7006,7 @@ function showAd(done, sitio) {
     clearInterval(adTimer);
     adTimer = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { finish(); pay(false); } }, 1000);
   };
+  if (typeof CG !== 'undefined' && CG) { cgAd(sitio, pay, () => { over = true; last = performance.now(); }); return; }
   window.adBusy = true;
   $('adOverlay').hidden = false; $('adOffer').hidden = true; $('adPlaying').hidden = false;
   $('adMsg').textContent = 'Cargando el anuncio…'; $('adCount').hidden = true;
@@ -7448,7 +7446,7 @@ if (S.meta.level === undefined) {
 renderLevel();
 renderMood(); if (S.over) gameOver(); else if (S.pendingSum) showSummary();
 $('hint').lastChild.textContent = ' Arrastra el dedo para mover a ' + who();
-if (S.tut === 0 && !S.meta.avatar && !TITLE_ON) openCreator(); // with the title screen, it opens on «Jugar» (49h-title.js)
+if (S.tut === 0 && !S.meta.avatar && !TITLE_ON && !window.CRAZY) openCreator(); // with the title screen, it opens on «Jugar» (49h-title.js)
 requestAnimationFrame(frame);
 
 /* ================= Anonymous play stats (PostHog) =================
@@ -7467,7 +7465,7 @@ const statsId = (() => {
 function stat(event, props) {
   const properties = {
     version: GAME_VERSION, mapa: THEME.id, granja: (S.farm || 0) + 1, nivel: S.meta.level || 1, dia: S.dayN || 1,
-    movil: matchMedia('(pointer: coarse)').matches, probador: TESTER, ...props
+    movil: matchMedia('(pointer: coarse)').matches, probador: TESTER, ...(window.CRAZY ? { sitio_web: 'crazygames' } : {}), ...props
   };
   if (STATS_TEST) { console.log('[stats]', event, properties); return; }
   if (!STATS_KEY) return;
@@ -7502,7 +7500,6 @@ stat('abrir_juego', { nuevo: S.tut === 0 });
 // Ads offered: the ×2 window, the end-of-day and level-up windows, the move offer and the panels with ad prizes
 $('boostBtn').addEventListener('click', () => { if (!boosted()) stat('anuncio_ofrecido', { sitio: 'x2' }); });
 $('adCancel').addEventListener('click', () => stat('anuncio_rechazado', { sitio: 'x2' }));
-$('adWatch').addEventListener('click', () => stat('anuncio_aceptado', { sitio: 'x2' }));
 [['levelOverlay', 'nivel'], ['dayOverlay', 'dia'], ['moveOverlay', 'mudanza']].forEach(([id, sitio]) => {
   const el = $(id), seen = () => { if (!el.hidden && (sitio !== 'dia' || !$('dayAd').hidden)) stat('anuncio_ofrecido', { sitio }); };
   new MutationObserver(seen).observe(el, { attributes: true, attributeFilter: ['hidden'] });
@@ -10060,8 +10057,10 @@ $('albumClose').addEventListener('click', () => { $('albumOverlay').hidden = tru
 
 /* ================= Christmas ================= */
 // From 1 December to 6 January, and any day for testers. Outside the event nothing here is built, so it costs nothing to draw.
-function xmasSeason() { const d = new Date(), m = d.getMonth() + 1; return m === 12 || (m === 1 && d.getDate() <= 6); }
-function xmasOn() { return xmasSeason() || TESTER; }
+// ?navidad=no hides it (for screenshots and covers)
+const XMAS_OFF = /[?&]navidad=no/.test(location.search);
+function xmasSeason() { const d = new Date(), m = d.getMonth() + 1; return !XMAS_OFF && ( m === 12 || (m === 1 && d.getDate() <= 6)); }
+function xmasOn() { return xmasSeason() || (TESTER && !XMAS_OFF); }
 const XMAS_DAYS = 24;
 // One gift per day the player comes in: no date to miss, the next door is simply the next one. A new event starts a new calendar; test runs keep apart.
 function adventState() {
@@ -10574,7 +10573,7 @@ function openTitle() {
 }
 function closeTitle() {
   $('titleOverlay').hidden = true; document.body.classList.remove('titleon'); last = performance.now();
-  if (S.tut === 0 && !S.meta.avatar) openCreator(); // a new game starts by making the character
+  if (S.tut === 0 && !S.meta.avatar && !window.CRAZY) openCreator(); // a new game starts by making the character (not on CrazyGames: straight to play)
 }
 function useSlot(n) {
   if (n === SLOT) { closeTitle(); return; }
@@ -10675,6 +10674,47 @@ if (INK) {
   const ms = makeSonia; makeSonia = id => { const x = ms(id); inkOn(x.g); return x; };
   // Things built or shown later (shops, workshops, decorations) are picked up every few seconds
   let inkT = 0; const upd = update; update = dt => { upd(dt); if ((inkT -= dt) <= 0) { inkT = 3; inkOn(scene); } };
+}
+
+// CrazyGames (crazygames.com): only in the copy built for them (window.CRAZY, set by vite.config.js).
+// Their SDK replaces Google's ads; the game tells them when the player is playing or in a menu,
+// and stays silent while an ad plays or when CrazyGames asks for no sound (window.cgMute, see 05-sound.js)
+const CG = window.CRAZY && window.CrazyGames && window.CrazyGames.SDK;
+let cgOk = false;
+if (CG) {
+  CG.init().then(() => {
+    cgOk = CG.environment !== 'disabled';
+    if (!cgOk) return;
+    const mute = () => { window.cgMute = !!(CG.game.settings && CG.game.settings.muteAudio); };
+    mute(); try { CG.game.addSettingsChangeListener(mute); } catch (e) {}
+    // Playing = no title screen, no pause, no ad, no window open
+    let playing = null;
+    setInterval(() => {
+      const now = !helpOpen() && $('panelOverlay').hidden && !document.hidden;
+      if (now === playing) return;
+      playing = now;
+      try { now ? CG.game.gameplayStart() : CG.game.gameplayStop(); } catch (e) {}
+    }, 500);
+  }).catch(() => { cgOk = false; });
+}
+// A rewarded ad through CrazyGames. No prize if the ad fails (their rule), except when
+// CrazyGames has ads off for this game (Basic Launch): then the prize comes free
+function cgAd(sitio, pay, finish) {
+  const end = () => { window.adBusy = false; $('adOverlay').hidden = true; };
+  window.adBusy = true;
+  $('adOverlay').hidden = false; $('adOffer').hidden = true; $('adPlaying').hidden = false;
+  $('adMsg').textContent = 'Cargando el anuncio…'; $('adCount').hidden = true;
+  CG.ad.requestAd('rewarded', {
+    adStarted: () => { $('adOverlay').hidden = true; },
+    adFinished: () => { end(); finish(); pay(true); },
+    adError: err => {
+      const code = (err && err.code) || 'other';
+      stat('anuncio_resultado', { sitio, estado: code });
+      end(); finish();
+      if (code === 'adsDisabled') pay(false);
+      else toast(code === 'adblock' ? '📺 No se puede ver el anuncio (¿bloqueador de anuncios?)' : '📺 Ahora no hay anuncio. Prueba dentro de un rato');
+    },
+  });
 }
 
 /* ================= Tips: each new system explains itself the first time it shows up ================= */
@@ -11127,8 +11167,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '67';
-const BUILD_DATE = '10/12/2026 22:11';
+const GAME_VERSION = '68';
+const BUILD_DATE = '12/12/2026 01:53';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -11499,6 +11539,8 @@ let SLOT = 1; try { SLOT = Math.min(SLOTS, Math.max(1, +localStorage.getItem(SLO
 const SAVE_KEY = slotKey(SLOT), OLD_SAVE_KEY = 'huerto-sonia-v3';
 // The title screen shows when the game is opened, not when the game itself reloads (moving map, changing slot…)
 let TITLE_ON = true; try { if (sessionStorage.getItem('huerto-directo')) { TITLE_ON = false; sessionStorage.removeItem('huerto-directo'); } } catch {}
+// CrazyGames: a new player goes straight into the game (no title, no character creator); the title comes back once there is a game saved
+try { if (window.CRAZY && !localStorage.getItem(SAVE_KEY)) TITLE_ON = false; } catch {}
 function reloadGame() { try { sessionStorage.setItem('huerto-directo', '1'); } catch {} location.reload(); }
 // What belongs to the player and goes with them to every map; everything else belongs to one farm
 // v61 «un solo pueblo»: the coins are one wallet for every neighbourhood (barrio); nothing starts from zero any more
@@ -11767,7 +11809,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 /* ================= Sound ================= */
 let actx = null;
 function beep(freq, dur = .08, type = 'square', vol = .045, slide = 0) {
-  if (!S.sound || window.adBusy) return; // quiet while an ad plays
+  if (!S.sound || window.adBusy || window.cgMute) return; // quiet while an ad plays
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
@@ -15443,18 +15485,13 @@ function updateLabels(dt) {
   else if (bb.classList.contains('on') || bb.textContent !== '📺 ×2') { bb.textContent = '📺 ×2'; bb.classList.remove('on'); }
 }
 
-/* ================= Rewarded ad (simulated until the game ships as an app) ================= */
+/* ================= Rewarded ad: the ×2 button (the ad itself is showAd in 31-extras.js) ================= */
 let adTimer = null;
 $('boostBtn').addEventListener('click', () => { if (boosted()) return; $('adOverlay').hidden = false; $('adOffer').hidden = false; $('adPlaying').hidden = true; });
 $('adCancel').addEventListener('click', () => { $('adOverlay').hidden = true; });
 $('adWatch').addEventListener('click', () => {
-  $('adOffer').hidden = true; $('adPlaying').hidden = false;
-  let n = 3; $('adCount').textContent = n;
-  clearInterval(adTimer);
-  adTimer = setInterval(() => {
-    n--; $('adCount').textContent = n;
-    if (n <= 0) { clearInterval(adTimer); $('adOverlay').hidden = true; S.boostUntil = Date.now() + 5 * 60 * 1000; stat('anuncio_visto', { sitio: 'x2' }); save(); toast('Earnings ×2 for 5 minutes!'); sfx.mission(); }
-  }, 1000);
+  $('adOverlay').hidden = true;
+  showAd(() => { S.boostUntil = Date.now() + 5 * 60 * 1000; save(); toast('Earnings ×2 for 5 minutes!'); sfx.mission(); }, 'x2');
 });
 // The vehicle button goes round on foot → tractor → mower, skipping the ones not bought yet
 $('tractorBtn').addEventListener('click', () => {
@@ -15816,6 +15853,7 @@ function showAd(done, sitio) {
     clearInterval(adTimer);
     adTimer = setInterval(() => { n--; $('adCount').textContent = n; if (n <= 0) { finish(); pay(false); } }, 1000);
   };
+  if (typeof CG !== 'undefined' && CG) { cgAd(sitio, pay, () => { over = true; last = performance.now(); }); return; }
   window.adBusy = true;
   $('adOverlay').hidden = false; $('adOffer').hidden = true; $('adPlaying').hidden = false;
   $('adMsg').textContent = 'Loading the ad…'; $('adCount').hidden = true;
@@ -16255,7 +16293,7 @@ if (S.meta.level === undefined) {
 renderLevel();
 renderMood(); if (S.over) gameOver(); else if (S.pendingSum) showSummary();
 $('hint').lastChild.textContent = ' Drag your finger to move ' + who();
-if (S.tut === 0 && !S.meta.avatar && !TITLE_ON) openCreator(); // with the title screen, it opens on «Jugar» (49h-title.js)
+if (S.tut === 0 && !S.meta.avatar && !TITLE_ON && !window.CRAZY) openCreator(); // with the title screen, it opens on «Jugar» (49h-title.js)
 requestAnimationFrame(frame);
 
 /* ================= Anonymous play stats (PostHog) =================
@@ -16274,7 +16312,7 @@ const statsId = (() => {
 function stat(event, props) {
   const properties = {
     version: GAME_VERSION, mapa: THEME.id, granja: (S.farm || 0) + 1, nivel: S.meta.level || 1, dia: S.dayN || 1,
-    movil: matchMedia('(pointer: coarse)').matches, probador: TESTER, ...props
+    movil: matchMedia('(pointer: coarse)').matches, probador: TESTER, ...(window.CRAZY ? { sitio_web: 'crazygames' } : {}), ...props
   };
   if (STATS_TEST) { console.log('[stats]', event, properties); return; }
   if (!STATS_KEY) return;
@@ -16309,7 +16347,6 @@ stat('abrir_juego', { nuevo: S.tut === 0 });
 // Ads offered: the ×2 window, the end-of-day and level-up windows, the move offer and the panels with ad prizes
 $('boostBtn').addEventListener('click', () => { if (!boosted()) stat('anuncio_ofrecido', { sitio: 'x2' }); });
 $('adCancel').addEventListener('click', () => stat('anuncio_rechazado', { sitio: 'x2' }));
-$('adWatch').addEventListener('click', () => stat('anuncio_aceptado', { sitio: 'x2' }));
 [['levelOverlay', 'nivel'], ['dayOverlay', 'dia'], ['moveOverlay', 'mudanza']].forEach(([id, sitio]) => {
   const el = $(id), seen = () => { if (!el.hidden && (sitio !== 'dia' || !$('dayAd').hidden)) stat('anuncio_ofrecido', { sitio }); };
   new MutationObserver(seen).observe(el, { attributes: true, attributeFilter: ['hidden'] });
@@ -18867,8 +18904,10 @@ $('albumClose').addEventListener('click', () => { $('albumOverlay').hidden = tru
 
 /* ================= Christmas ================= */
 // From 1 December to 6 January, and any day for testers. Outside the event nothing here is built, so it costs nothing to draw.
-function xmasSeason() { const d = new Date(), m = d.getMonth() + 1; return m === 12 || (m === 1 && d.getDate() <= 6); }
-function xmasOn() { return xmasSeason() || TESTER; }
+// ?navidad=no hides it (for screenshots and covers)
+const XMAS_OFF = /[?&]navidad=no/.test(location.search);
+function xmasSeason() { const d = new Date(), m = d.getMonth() + 1; return !XMAS_OFF && ( m === 12 || (m === 1 && d.getDate() <= 6)); }
+function xmasOn() { return xmasSeason() || (TESTER && !XMAS_OFF); }
 const XMAS_DAYS = 24;
 // One gift per day the player comes in: no date to miss, the next door is simply the next one. A new event starts a new calendar; test runs keep apart.
 function adventState() {
@@ -19381,7 +19420,7 @@ function openTitle() {
 }
 function closeTitle() {
   $('titleOverlay').hidden = true; document.body.classList.remove('titleon'); last = performance.now();
-  if (S.tut === 0 && !S.meta.avatar) openCreator(); // a new game starts by making the character
+  if (S.tut === 0 && !S.meta.avatar && !window.CRAZY) openCreator(); // a new game starts by making the character (not on CrazyGames: straight to play)
 }
 function useSlot(n) {
   if (n === SLOT) { closeTitle(); return; }
@@ -19482,6 +19521,47 @@ if (INK) {
   const ms = makeSonia; makeSonia = id => { const x = ms(id); inkOn(x.g); return x; };
   // Things built or shown later (shops, workshops, decorations) are picked up every few seconds
   let inkT = 0; const upd = update; update = dt => { upd(dt); if ((inkT -= dt) <= 0) { inkT = 3; inkOn(scene); } };
+}
+
+// CrazyGames (crazygames.com): only in the copy built for them (window.CRAZY, set by vite.config.js).
+// Their SDK replaces Google's ads; the game tells them when the player is playing or in a menu,
+// and stays silent while an ad plays or when CrazyGames asks for no sound (window.cgMute, see 05-sound.js)
+const CG = window.CRAZY && window.CrazyGames && window.CrazyGames.SDK;
+let cgOk = false;
+if (CG) {
+  CG.init().then(() => {
+    cgOk = CG.environment !== 'disabled';
+    if (!cgOk) return;
+    const mute = () => { window.cgMute = !!(CG.game.settings && CG.game.settings.muteAudio); };
+    mute(); try { CG.game.addSettingsChangeListener(mute); } catch (e) {}
+    // Playing = no title screen, no pause, no ad, no window open
+    let playing = null;
+    setInterval(() => {
+      const now = !helpOpen() && $('panelOverlay').hidden && !document.hidden;
+      if (now === playing) return;
+      playing = now;
+      try { now ? CG.game.gameplayStart() : CG.game.gameplayStop(); } catch (e) {}
+    }, 500);
+  }).catch(() => { cgOk = false; });
+}
+// A rewarded ad through CrazyGames. No prize if the ad fails (their rule), except when
+// CrazyGames has ads off for this game (Basic Launch): then the prize comes free
+function cgAd(sitio, pay, finish) {
+  const end = () => { window.adBusy = false; $('adOverlay').hidden = true; };
+  window.adBusy = true;
+  $('adOverlay').hidden = false; $('adOffer').hidden = true; $('adPlaying').hidden = false;
+  $('adMsg').textContent = 'Loading the ad…'; $('adCount').hidden = true;
+  CG.ad.requestAd('rewarded', {
+    adStarted: () => { $('adOverlay').hidden = true; },
+    adFinished: () => { end(); finish(); pay(true); },
+    adError: err => {
+      const code = (err && err.code) || 'other';
+      stat('anuncio_resultado', { sitio, estado: code });
+      end(); finish();
+      if (code === 'adsDisabled') pay(false);
+      else toast(code === 'adblock' ? '📺 The ad cannot play (ad blocker?)' : '📺 No ad right now. Try again in a little while');
+    },
+  });
 }
 
 /* ================= Tips: each new system explains itself the first time it shows up ================= */
