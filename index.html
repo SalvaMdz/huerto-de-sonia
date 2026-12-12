@@ -2019,12 +2019,13 @@ const GFX = (() => {
   let saved = null; try { saved = localStorage.getItem('huerto-gfx'); } catch (e) {}
   const phone = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
   const ios = /iPhone|iPad/.test(navigator.userAgent);
-  const auto = !phone ? 2 : ios ? 1 : ((navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 4) ? 0 : 1;
+  // CrazyGames (v69): an Android phone starts on low; it only goes up again with ?calidad=
+  const auto = !phone ? 2 : ios ? 1 : window.CRAZY ? 0 : ((navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 4) ? 0 : 1;
   const tier = forced !== undefined ? forced : saved !== null ? Math.min(+saved, auto) : auto;
   // New look on trial (12 nov 2026): only with ?graficos=nuevos (remembered on this phone; ?graficos=viejos goes back)
   const gq = new URLSearchParams(location.search).get('graficos'); let v2 = false;
   try { if (gq === 'nuevos') localStorage.setItem('huerto-graficos', '2'); if (gq === 'viejos') localStorage.removeItem('huerto-graficos'); v2 = localStorage.getItem('huerto-graficos') === '2'; } catch (e) { v2 = gq === 'nuevos'; }
-  return { v2, tier, forced: forced !== undefined, pr: [1.25, 1.5, 2][tier], shadow: [1024, 1536, 2048][tier], shadowEvery: [3, 2, 1][tier], uT: { value: 0 }, uDay: { value: 1 }, uSnow: { value: 0 } };
+  return { v2, tier, phone, forced: forced !== undefined, pr: [1.25, 1.5, 2][tier], shadow: [1024, 1536, 2048][tier], shadowEvery: [3, 2, 1][tier], uT: { value: 0 }, uDay: { value: 1 }, uSnow: { value: 0 } };
 })();
 // The look of the game lives here, in a few shader lines shared by every solid thing, so it weighs nothing to download:
 // soft shade where things meet the ground, patchy ground color, drifting cloud shadows, rim light, water, wind and color curve.
@@ -2320,8 +2321,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '68';
-const BUILD_DATE = '12/12/2026 01:53';
+const GAME_VERSION = '69';
+const BUILD_DATE = '12/12/2026 13:19';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -2904,6 +2905,9 @@ const houses = () => TOWN.filter(t => t.kind === 'house' && isBuilt(t.id)).lengt
 const fameOf = k => { const sh = shopFor(k); return 1 + .15 * ((sh && S.lv['fame_' + sh.id]) || 0); };
 // Easy start: once the first cashier is hired the market gets tougher and everything pays 40% less
 const earlyF = () => (S.lv.cashier > 0 ? .6 : 1);
+// v69 (players on CrazyGames left in 2–5 min, «repetitive and slow»): the first missions go faster —
+// crops grow and customers come ×1.6 until mission 8, then it fades to normal at mission 20. Sonia also walks a bit faster.
+const rushF = () => { const m = S.mission || 0; return m < 8 ? 1.6 : m < 20 ? 1.6 - (m - 8) * .05 : 1; };
 // Tycoon layer (47-decisions.js): 😊 morale of the workers and ⭐ trust of the neighbours, 0–100, and short effects of the decision cards
 const DEC = { fx: {} };
 // The Coast's pier, where Sonia can walk out over the water (47d-ships.js)
@@ -3022,19 +3026,24 @@ const skyDome = new T.Mesh(new T.SphereGeometry(125, 16, 10), new T.ShaderMateri
 skyDome.frustumCulled = false; skyDome.renderOrder = -10; scene.add(skyDome);
 // Watches the speed for the first minutes of play. If this device struggles it lowers the resolution, then the shadows;
 // and if that is still not enough, the next session starts on a lower tier.
-const gfxWatch = { t: 0, n: 0, wait: 8, frame: 0 };
+const gfxWatch = { t: 0, n: 0, wait: 4, frame: 0 };
+const gfxStat = { t: 0, n: 0 }; // frames per second for PostHog (sent with tiempo_jugado, 38-stats.js)
+function gfxFps() { const f = gfxStat.t > 1 ? Math.round(gfxStat.n / gfxStat.t) : null; gfxStat.t = gfxStat.n = 0; return f; }
 function gfxTick(now, dt) {
   GFX.uT.value = (now / 1000) % 3600;
   if (++gfxWatch.frame % GFX.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+  if (!document.hidden && dt < 1) { gfxStat.t += dt; gfxStat.n++; }
   if (GFX.forced || document.hidden) return;
   if (gfxWatch.wait > 0) { gfxWatch.wait -= dt; return; }
   gfxWatch.t += dt; gfxWatch.n++;
-  if (gfxWatch.t < 5) return;
+  if (gfxWatch.t < 3) return;
   const fps = gfxWatch.n / gfxWatch.t; gfxWatch.t = gfxWatch.n = 0;
   if (fps >= 36) return;
   const pr = renderer.getPixelRatio();
+  const low = GFX.phone ? .75 : 1; // a phone may go under 1 (a little blurry, but smooth)
   if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); }
   else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  else if (pr > low) { renderer.setPixelRatio(Math.max(low, pr - .25)); resize(); }
   else if (GFX.tier) { try { localStorage.setItem('huerto-gfx', GFX.tier - 1); } catch (e) {} gfxWatch.wait = 1e9; }
 }
 
@@ -3880,7 +3889,7 @@ function writePlant(pl, s) {
   pl.patch.parts.forEach(im => im.setMatrixAt(pl.i, dummy.matrix));
 }
 function updatePlants(dt) {
-  const touched = new Set(), gm = growOf(S.lv.water);
+  const touched = new Set(), gm = growOf(S.lv.water) * rushF();
   for (const pl of plants) {
     if (!unlocked(pl.patch.id)) { if (pl.dirty) { writePlant(pl, 0); touched.add(pl.patch); pl.dirty = false; } continue; }
     if (pl.grow < 1 && !troubleAt('patch:' + pl.patch.id)) { pl.grow = Math.min(1, pl.grow + dt * gm * waterF(pl.patch) * Math.max(0, 1 - .2 * (pl.patch.weeds || 0)) / pl.patch.regrow); if (pl.grow >= 1) pl.pop = 1; pl.dirty = true; }
@@ -5356,7 +5365,7 @@ function updateCustomers(dt) {
     const mine = customers.filter(c => c.shop === s);
     s.spawnT -= dt;
     if (s.spawnT <= 0) {
-      s.spawnT = (s.id === 'farm' ? Math.max(1.6, (5 - S.lv.sign * .3) * .92 ** houses()) : Math.max(2.4, (6.5 - S.lv.sign * .3) * .95 ** houses())) * (rushing ? .5 : dayOn() && dayPhase().id === 'morning' ? 1.4 : 1) * trustF();
+      s.spawnT = (s.id === 'farm' ? Math.max(1.6, (5 - S.lv.sign * .3) * .92 ** houses()) : Math.max(2.4, (6.5 - S.lv.sign * .3) * .95 ** houses())) * (rushing ? .5 : dayOn() && dayPhase().id === 'morning' ? 1.4 : 1) * trustF() / rushF();
       // The other zones' shops only draw customers once Sonia has stocked them or hired their cashier
       const ready = s === FARM || S.lv[s.tills[0].staff] > 0 || Object.values(S.shops[s.id].stock).some(v => v > 0);
       if (ready && shopOpen() && !decClosed() && mine.filter(c => c.state !== 'leave').length < shopMax(s) + (rushing ? (s === FARM ? 5 : 2) : 0)) spawnCustomer(s);
@@ -5648,7 +5657,7 @@ function updateWeather(dt) {
   weather.pts.position.set(camera.position.x, 0, camera.position.z - 9);
   weather.pts.geometry.attributes.position.needsUpdate = true;
 }
-const gift = { on: false, x: 0, z: 0, t: 45, life: 0, tag: null };
+const gift = { on: false, x: 0, z: 0, t: 30, life: 0, tag: null };
 gift.g = (() => {
   const g = new T.Group();
   const box = mesh(new T.BoxGeometry(.6, .5, .6), M.gift); box.position.y = .25; g.add(box);
@@ -5674,7 +5683,7 @@ function updateGift(dt) {
   if (!got && gift.life > 0) return;
   gift.on = false; gift.g.visible = false; gift.t = 70 + Math.random() * 60;
   if (got) {
-    const v = Math.round(Math.max(40 * fscale(), incMin(.6)));
+    const v = Math.round(Math.max(40 * fscale() * rushF(), incMin(.6 * rushF() ** 2))); // worth more in the first missions (v69)
     addCoins(v); burst(gift.x, 1.2, gift.z, '🎁 +' + fmt(v)); flyCoins(gift.x, .5, gift.z, 8); sfx.mission(); puff(gift.x, .6, gift.z, 0xf06aa8, 14, 1.4, 3.5);
   }
 }
@@ -6226,7 +6235,7 @@ function update(dt) {
   if (input.keys.has('u')) iz -= 1; if (input.keys.has('d')) iz += 1;
   ({ x: ix, z: iz } = camRot(ix, iz));
   const veh = vehicleNow(), riding = veh === 'tractor', mowing = veh === 'mower';
-  const mag = Math.min(1, Math.hypot(ix, iz)), sp = SEA.on ? seaSpeed() * mag : speedOf(S.lv.boots) * mag * (riding ? 1.35 : mowing ? 1.2 : 1) * (1 + .08 * (S.perks.speed || 0)) * decSoniaF();
+  const mag = Math.min(1, Math.hypot(ix, iz)), sp = SEA.on ? seaSpeed() * mag : speedOf(S.lv.boots) * (1 + (rushF() - 1) * .35) * mag * (riding ? 1.35 : mowing ? 1.2 : 1) * (1 + .08 * (S.perks.speed || 0)) * decSoniaF();
   const walkOk = (x, z) => (SEA.land ? landFree(x, z) : SEA.on ? seaFree(x, z) : inArea(x, z) && !blocked(x, z));
   if (mag > .05) {
     const a = Math.atan2(ix, iz);
@@ -7490,7 +7499,7 @@ function flushPlay() {
   if (!playFrom) return;
   const s = Math.round((Date.now() - playFrom) / 1000);
   playFrom = document.hidden ? 0 : Date.now();
-  if (s >= 1) stat('tiempo_jugado', { segundos: s });
+  if (s >= 1) stat('tiempo_jugado', { segundos: s, fps: gfxFps(), calidad: GFX.tier, resolucion: renderer.getPixelRatio() });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlay(); else playFrom = Date.now(); });
 addEventListener('pagehide', flushPlay);
@@ -10866,12 +10875,13 @@ const GFX = (() => {
   let saved = null; try { saved = localStorage.getItem('huerto-gfx'); } catch (e) {}
   const phone = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent) || navigator.maxTouchPoints > 1;
   const ios = /iPhone|iPad/.test(navigator.userAgent);
-  const auto = !phone ? 2 : ios ? 1 : ((navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 4) ? 0 : 1;
+  // CrazyGames (v69): an Android phone starts on low; it only goes up again with ?calidad=
+  const auto = !phone ? 2 : ios ? 1 : window.CRAZY ? 0 : ((navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 4) ? 0 : 1;
   const tier = forced !== undefined ? forced : saved !== null ? Math.min(+saved, auto) : auto;
   // New look on trial (12 nov 2026): only with ?graficos=nuevos (remembered on this phone; ?graficos=viejos goes back)
   const gq = new URLSearchParams(location.search).get('graficos'); let v2 = false;
   try { if (gq === 'nuevos') localStorage.setItem('huerto-graficos', '2'); if (gq === 'viejos') localStorage.removeItem('huerto-graficos'); v2 = localStorage.getItem('huerto-graficos') === '2'; } catch (e) { v2 = gq === 'nuevos'; }
-  return { v2, tier, forced: forced !== undefined, pr: [1.25, 1.5, 2][tier], shadow: [1024, 1536, 2048][tier], shadowEvery: [3, 2, 1][tier], uT: { value: 0 }, uDay: { value: 1 }, uSnow: { value: 0 } };
+  return { v2, tier, phone, forced: forced !== undefined, pr: [1.25, 1.5, 2][tier], shadow: [1024, 1536, 2048][tier], shadowEvery: [3, 2, 1][tier], uT: { value: 0 }, uDay: { value: 1 }, uSnow: { value: 0 } };
 })();
 // The look of the game lives here, in a few shader lines shared by every solid thing, so it weighs nothing to download:
 // soft shade where things meet the ground, patchy ground color, drifting cloud shadows, rim light, water, wind and color curve.
@@ -11167,8 +11177,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '68';
-const BUILD_DATE = '12/12/2026 01:53';
+const GAME_VERSION = '69';
+const BUILD_DATE = '12/12/2026 13:19';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -11751,6 +11761,9 @@ const houses = () => TOWN.filter(t => t.kind === 'house' && isBuilt(t.id)).lengt
 const fameOf = k => { const sh = shopFor(k); return 1 + .15 * ((sh && S.lv['fame_' + sh.id]) || 0); };
 // Easy start: once the first cashier is hired the market gets tougher and everything pays 40% less
 const earlyF = () => (S.lv.cashier > 0 ? .6 : 1);
+// v69 (players on CrazyGames left in 2–5 min, «repetitive and slow»): the first missions go faster —
+// crops grow and customers come ×1.6 until mission 8, then it fades to normal at mission 20. Sonia also walks a bit faster.
+const rushF = () => { const m = S.mission || 0; return m < 8 ? 1.6 : m < 20 ? 1.6 - (m - 8) * .05 : 1; };
 // Tycoon layer (47-decisions.js): 😊 morale of the workers and ⭐ trust of the neighbours, 0–100, and short effects of the decision cards
 const DEC = { fx: {} };
 // The Coast's pier, where Sonia can walk out over the water (47d-ships.js)
@@ -11869,19 +11882,24 @@ const skyDome = new T.Mesh(new T.SphereGeometry(125, 16, 10), new T.ShaderMateri
 skyDome.frustumCulled = false; skyDome.renderOrder = -10; scene.add(skyDome);
 // Watches the speed for the first minutes of play. If this device struggles it lowers the resolution, then the shadows;
 // and if that is still not enough, the next session starts on a lower tier.
-const gfxWatch = { t: 0, n: 0, wait: 8, frame: 0 };
+const gfxWatch = { t: 0, n: 0, wait: 4, frame: 0 };
+const gfxStat = { t: 0, n: 0 }; // frames per second for PostHog (sent with tiempo_jugado, 38-stats.js)
+function gfxFps() { const f = gfxStat.t > 1 ? Math.round(gfxStat.n / gfxStat.t) : null; gfxStat.t = gfxStat.n = 0; return f; }
 function gfxTick(now, dt) {
   GFX.uT.value = (now / 1000) % 3600;
   if (++gfxWatch.frame % GFX.shadowEvery === 0) renderer.shadowMap.needsUpdate = true;
+  if (!document.hidden && dt < 1) { gfxStat.t += dt; gfxStat.n++; }
   if (GFX.forced || document.hidden) return;
   if (gfxWatch.wait > 0) { gfxWatch.wait -= dt; return; }
   gfxWatch.t += dt; gfxWatch.n++;
-  if (gfxWatch.t < 5) return;
+  if (gfxWatch.t < 3) return;
   const fps = gfxWatch.n / gfxWatch.t; gfxWatch.t = gfxWatch.n = 0;
   if (fps >= 36) return;
   const pr = renderer.getPixelRatio();
+  const low = GFX.phone ? .75 : 1; // a phone may go under 1 (a little blurry, but smooth)
   if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); }
   else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  else if (pr > low) { renderer.setPixelRatio(Math.max(low, pr - .25)); resize(); }
   else if (GFX.tier) { try { localStorage.setItem('huerto-gfx', GFX.tier - 1); } catch (e) {} gfxWatch.wait = 1e9; }
 }
 
@@ -12727,7 +12745,7 @@ function writePlant(pl, s) {
   pl.patch.parts.forEach(im => im.setMatrixAt(pl.i, dummy.matrix));
 }
 function updatePlants(dt) {
-  const touched = new Set(), gm = growOf(S.lv.water);
+  const touched = new Set(), gm = growOf(S.lv.water) * rushF();
   for (const pl of plants) {
     if (!unlocked(pl.patch.id)) { if (pl.dirty) { writePlant(pl, 0); touched.add(pl.patch); pl.dirty = false; } continue; }
     if (pl.grow < 1 && !troubleAt('patch:' + pl.patch.id)) { pl.grow = Math.min(1, pl.grow + dt * gm * waterF(pl.patch) * Math.max(0, 1 - .2 * (pl.patch.weeds || 0)) / pl.patch.regrow); if (pl.grow >= 1) pl.pop = 1; pl.dirty = true; }
@@ -14203,7 +14221,7 @@ function updateCustomers(dt) {
     const mine = customers.filter(c => c.shop === s);
     s.spawnT -= dt;
     if (s.spawnT <= 0) {
-      s.spawnT = (s.id === 'farm' ? Math.max(1.6, (5 - S.lv.sign * .3) * .92 ** houses()) : Math.max(2.4, (6.5 - S.lv.sign * .3) * .95 ** houses())) * (rushing ? .5 : dayOn() && dayPhase().id === 'morning' ? 1.4 : 1) * trustF();
+      s.spawnT = (s.id === 'farm' ? Math.max(1.6, (5 - S.lv.sign * .3) * .92 ** houses()) : Math.max(2.4, (6.5 - S.lv.sign * .3) * .95 ** houses())) * (rushing ? .5 : dayOn() && dayPhase().id === 'morning' ? 1.4 : 1) * trustF() / rushF();
       // The other zones' shops only draw customers once Sonia has stocked them or hired their cashier
       const ready = s === FARM || S.lv[s.tills[0].staff] > 0 || Object.values(S.shops[s.id].stock).some(v => v > 0);
       if (ready && shopOpen() && !decClosed() && mine.filter(c => c.state !== 'leave').length < shopMax(s) + (rushing ? (s === FARM ? 5 : 2) : 0)) spawnCustomer(s);
@@ -14495,7 +14513,7 @@ function updateWeather(dt) {
   weather.pts.position.set(camera.position.x, 0, camera.position.z - 9);
   weather.pts.geometry.attributes.position.needsUpdate = true;
 }
-const gift = { on: false, x: 0, z: 0, t: 45, life: 0, tag: null };
+const gift = { on: false, x: 0, z: 0, t: 30, life: 0, tag: null };
 gift.g = (() => {
   const g = new T.Group();
   const box = mesh(new T.BoxGeometry(.6, .5, .6), M.gift); box.position.y = .25; g.add(box);
@@ -14521,7 +14539,7 @@ function updateGift(dt) {
   if (!got && gift.life > 0) return;
   gift.on = false; gift.g.visible = false; gift.t = 70 + Math.random() * 60;
   if (got) {
-    const v = Math.round(Math.max(40 * fscale(), incMin(.6)));
+    const v = Math.round(Math.max(40 * fscale() * rushF(), incMin(.6 * rushF() ** 2))); // worth more in the first missions (v69)
     addCoins(v); burst(gift.x, 1.2, gift.z, '🎁 +' + fmt(v)); flyCoins(gift.x, .5, gift.z, 8); sfx.mission(); puff(gift.x, .6, gift.z, 0xf06aa8, 14, 1.4, 3.5);
   }
 }
@@ -15073,7 +15091,7 @@ function update(dt) {
   if (input.keys.has('u')) iz -= 1; if (input.keys.has('d')) iz += 1;
   ({ x: ix, z: iz } = camRot(ix, iz));
   const veh = vehicleNow(), riding = veh === 'tractor', mowing = veh === 'mower';
-  const mag = Math.min(1, Math.hypot(ix, iz)), sp = SEA.on ? seaSpeed() * mag : speedOf(S.lv.boots) * mag * (riding ? 1.35 : mowing ? 1.2 : 1) * (1 + .08 * (S.perks.speed || 0)) * decSoniaF();
+  const mag = Math.min(1, Math.hypot(ix, iz)), sp = SEA.on ? seaSpeed() * mag : speedOf(S.lv.boots) * (1 + (rushF() - 1) * .35) * mag * (riding ? 1.35 : mowing ? 1.2 : 1) * (1 + .08 * (S.perks.speed || 0)) * decSoniaF();
   const walkOk = (x, z) => (SEA.land ? landFree(x, z) : SEA.on ? seaFree(x, z) : inArea(x, z) && !blocked(x, z));
   if (mag > .05) {
     const a = Math.atan2(ix, iz);
@@ -16337,7 +16355,7 @@ function flushPlay() {
   if (!playFrom) return;
   const s = Math.round((Date.now() - playFrom) / 1000);
   playFrom = document.hidden ? 0 : Date.now();
-  if (s >= 1) stat('tiempo_jugado', { segundos: s });
+  if (s >= 1) stat('tiempo_jugado', { segundos: s, fps: gfxFps(), calidad: GFX.tier, resolucion: renderer.getPixelRatio() });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlay(); else playFrom = Date.now(); });
 addEventListener('pagehide', flushPlay);
