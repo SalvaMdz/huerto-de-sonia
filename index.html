@@ -2322,8 +2322,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '71';
-const BUILD_DATE = '13/12/2026 14:44';
+const GAME_VERSION = '72';
+const BUILD_DATE = '13/12/2026 15:01';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -5726,7 +5726,8 @@ const skyNight = new T.Color(0x0f1631), skyNow = new T.Color(), skyHaze = new T.
 let veilX = '', veilY = '';
 let nightNow = 0;
 // At night Sonia carries a warm lantern so the farm around her can still be seen
-const lantern = new T.PointLight(0xffc98a, 0, 10, 1.6); lantern.position.y = 2.4; scene.add(lantern);
+// v72: no longer added to the scene. A point light costs on every lit pixel even at intensity 0, and night is gone (see updateSky)
+const lantern = new T.PointLight(0xffc98a, 0, 10, 1.6); lantern.position.y = 2.4;
 /* ---------- Storm ---------- */
 // A real storm when the storm card comes up: dark sky, rain, lightning and thunder. The rain is only built the first time it is needed.
 const STORM_TIME = 45, stormGrey = new T.Color(0x4a5560);
@@ -5760,7 +5761,9 @@ function updateStorm(dt) {
   }
 }
 function updateSky() {
-  const day = dayLight();
+  // v72: the sky no longer turns to evening or night (the owner saw big stutters as it changed on phones);
+  // the day clock itself still runs (33-days.js), only the look stays at full day
+  const day = 1;
   const nightF = 1 - day; nightNow = nightF;
   // Golden hour: strongest halfway between day and night
   const dusk = Math.min(1, 4 * day * (1 - day)) * (1 - stormK);
@@ -10152,7 +10155,8 @@ const xmasScene = (() => {
     ]);
     const ring = fixRing(x, z + 1.5, 'red'); s.g.add(ring); s.xmasRing = ring;
   });
-  // Falling snow: a box of flakes that follows the player
+  // Falling snow: a box of flakes that follows the player. Only on computers: on phones it cost smoothness (v72); the snow on the ground stays
+  if (GFX.phone) return { flakes: null };
   const n = GFX.tier ? 260 : 120, pos = new Float32Array(n * 3), speed = new Float32Array(n);
   for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 30; pos[i * 3 + 1] = Math.random() * 13; pos[i * 3 + 2] = (Math.random() - .5) * 30; speed[i] = .9 + Math.random() * .9; }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
@@ -10162,7 +10166,7 @@ const xmasScene = (() => {
   return { flakes, pos, speed, n };
 })();
 function updateXmas(dt) {
-  if (!xmasScene) return;
+  if (!xmasScene || !xmasScene.flakes) return;
   const { flakes, pos, speed, n } = xmasScene, t = GFX.uT.value;
   flakes.position.set(P.x, 0, P.z);
   for (let i = 0; i < n; i++) {
@@ -11186,8 +11190,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '71';
-const BUILD_DATE = '13/12/2026 14:44';
+const GAME_VERSION = '72';
+const BUILD_DATE = '13/12/2026 15:01';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -14590,7 +14594,8 @@ const skyNight = new T.Color(0x0f1631), skyNow = new T.Color(), skyHaze = new T.
 let veilX = '', veilY = '';
 let nightNow = 0;
 // At night Sonia carries a warm lantern so the farm around her can still be seen
-const lantern = new T.PointLight(0xffc98a, 0, 10, 1.6); lantern.position.y = 2.4; scene.add(lantern);
+// v72: no longer added to the scene. A point light costs on every lit pixel even at intensity 0, and night is gone (see updateSky)
+const lantern = new T.PointLight(0xffc98a, 0, 10, 1.6); lantern.position.y = 2.4;
 /* ---------- Storm ---------- */
 // A real storm when the storm card comes up: dark sky, rain, lightning and thunder. The rain is only built the first time it is needed.
 const STORM_TIME = 45, stormGrey = new T.Color(0x4a5560);
@@ -14624,7 +14629,9 @@ function updateStorm(dt) {
   }
 }
 function updateSky() {
-  const day = dayLight();
+  // v72: the sky no longer turns to evening or night (the owner saw big stutters as it changed on phones);
+  // the day clock itself still runs (33-days.js), only the look stays at full day
+  const day = 1;
   const nightF = 1 - day; nightNow = nightF;
   // Golden hour: strongest halfway between day and night
   const dusk = Math.min(1, 4 * day * (1 - day)) * (1 - stormK);
@@ -19016,7 +19023,8 @@ const xmasScene = (() => {
     ]);
     const ring = fixRing(x, z + 1.5, 'red'); s.g.add(ring); s.xmasRing = ring;
   });
-  // Falling snow: a box of flakes that follows the player
+  // Falling snow: a box of flakes that follows the player. Only on computers: on phones it cost smoothness (v72); the snow on the ground stays
+  if (GFX.phone) return { flakes: null };
   const n = GFX.tier ? 260 : 120, pos = new Float32Array(n * 3), speed = new Float32Array(n);
   for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - .5) * 30; pos[i * 3 + 1] = Math.random() * 13; pos[i * 3 + 2] = (Math.random() - .5) * 30; speed[i] = .9 + Math.random() * .9; }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3));
@@ -19026,7 +19034,7 @@ const xmasScene = (() => {
   return { flakes, pos, speed, n };
 })();
 function updateXmas(dt) {
-  if (!xmasScene) return;
+  if (!xmasScene || !xmasScene.flakes) return;
   const { flakes, pos, speed, n } = xmasScene, t = GFX.uT.value;
   flakes.position.set(P.x, 0, P.z);
   for (let i = 0; i < n; i++) {
