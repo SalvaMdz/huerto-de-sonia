@@ -12,6 +12,7 @@
 <script>window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { adsbygoogle.push(o); };</script>
 </head>
 <body>
+<div id="boot" style="position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#a8dcf0;font:900 2.2rem/1.1 system-ui,sans-serif;color:#2f8a3c;text-align:center">🌱<br>Sprouty Town</div>
 <template id="pg-es">
 <title>Sprouty Town</title>
 <meta name="application-name" content="Sprouty Town">
@@ -2321,8 +2322,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '70';
-const BUILD_DATE = '13/12/2026 10:18';
+const GAME_VERSION = '71';
+const BUILD_DATE = '13/12/2026 14:44';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -7448,7 +7449,7 @@ if (S.mfix !== undefined) {
 }
 soundLabel(); spawnWorkers(); spawnDog(); refreshWorld(); BUILDS.forEach(syncPile); SHOPS.forEach(syncCash); renderMission();
 camera.position.set(0, 13, 13);
-$('loading').hidden = true;
+$('loading').hidden = true; { const b = document.getElementById('boot'); if (b) b.remove(); } // the web's plain splash (vite.config.js)
 if (S.meta.level === undefined) {
   // Capped at level 8 so the outfits and paint of the higher levels are still there to earn
   let xp = Math.round(S.served * 2 + S.mission * 20 + (S.farm || 0) * 1500), l = 1;
@@ -7508,7 +7509,7 @@ function flushPlay() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlay(); else playFrom = Date.now(); });
 addEventListener('pagehide', flushPlay);
 setInterval(flushPlay, 2 * 60 * 1000);
-stat('abrir_juego', { nuevo: S.tut === 0 });
+stat('abrir_juego', { nuevo: S.tut === 0, carga: Math.round(performance.now()) }); // carga: ms from opening the page until the game is built
 
 // Ads offered: the ×2 window, the end-of-day and level-up windows, the move offer and the panels with ad prizes
 $('boostBtn').addEventListener('click', () => { if (!boosted()) stat('anuncio_ofrecido', { sitio: 'x2' }); });
@@ -11185,8 +11186,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '70';
-const BUILD_DATE = '13/12/2026 10:18';
+const GAME_VERSION = '71';
+const BUILD_DATE = '13/12/2026 14:44';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -16312,7 +16313,7 @@ if (S.mfix !== undefined) {
 }
 soundLabel(); spawnWorkers(); spawnDog(); refreshWorld(); BUILDS.forEach(syncPile); SHOPS.forEach(syncCash); renderMission();
 camera.position.set(0, 13, 13);
-$('loading').hidden = true;
+$('loading').hidden = true; { const b = document.getElementById('boot'); if (b) b.remove(); } // the web's plain splash (vite.config.js)
 if (S.meta.level === undefined) {
   // Capped at level 8 so the outfits and paint of the higher levels are still there to earn
   let xp = Math.round(S.served * 2 + S.mission * 20 + (S.farm || 0) * 1500), l = 1;
@@ -16372,7 +16373,7 @@ function flushPlay() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) flushPlay(); else playFrom = Date.now(); });
 addEventListener('pagehide', flushPlay);
 setInterval(flushPlay, 2 * 60 * 1000);
-stat('abrir_juego', { nuevo: S.tut === 0 });
+stat('abrir_juego', { nuevo: S.tut === 0, carga: Math.round(performance.now()) }); // carga: ms from opening the page until the game is built
 
 // Ads offered: the ×2 window, the end-of-day and level-up windows, the move offer and the panels with ad prizes
 $('boostBtn').addEventListener('click', () => { if (!boosted()) stat('anuncio_ofrecido', { sitio: 'x2' }); });
