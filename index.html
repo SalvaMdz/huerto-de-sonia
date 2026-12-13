@@ -631,6 +631,10 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 
 /* Privacy link on the title screen */
 .titlepriv { display: block; margin-top: 6px; color: #fff8e7; opacity: .7; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+
+/* v73 «la interfaz es demasiado recargada»: pause and camera move into the ☰ menu (49l-focus.js), and the 🛒 list is gone:
+   the mission line and the yellow arrow say what to buy */
+#pauseBtn, #viewBtn, #turnBtn, #buyBtn { display: none !important; }
 </style>
 
 <div id="game"></div>
@@ -689,6 +693,9 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 <div class="menu" id="menu" hidden>
   <div class="menulogo">🌱 Sprouty Town</div>
   <div class="stats" id="stats"></div>
+  <button id="mPauseBtn">⏸️ Pausa</button>
+  <button id="mViewBtn">🎥 Cambiar la cámara</button>
+  <button id="mTurnBtn">🔄 Girar la cámara</button>
   <button id="avatarBtn">🧑‍🎨 Personaje</button>
   <button id="skinBtn">👗 Aspecto</button>
   <button id="vskinBtn">🚜 Pintura del tractor</button>
@@ -1597,6 +1604,10 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 
 /* Privacy link on the title screen */
 .titlepriv { display: block; margin-top: 6px; color: #fff8e7; opacity: .7; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+
+/* v73 «la interfaz es demasiado recargada»: pause and camera move into the ☰ menu (49l-focus.js), and the 🛒 list is gone:
+   the mission line and the yellow arrow say what to buy */
+#pauseBtn, #viewBtn, #turnBtn, #buyBtn { display: none !important; }
 </style>
 
 <div id="game"></div>
@@ -1655,6 +1666,9 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 <div class="menu" id="menu" hidden>
   <div class="menulogo">🌱 Sprouty Town</div>
   <div class="stats" id="stats"></div>
+  <button id="mPauseBtn">⏸️ Pause</button>
+  <button id="mViewBtn">🎥 Change camera</button>
+  <button id="mTurnBtn">🔄 Turn camera</button>
   <button id="avatarBtn">🧑‍🎨 Character</button>
   <button id="skinBtn">👗 Outfits</button>
   <button id="vskinBtn">🚜 Tractor paint</button>
@@ -2322,8 +2336,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '72';
-const BUILD_DATE = '13/12/2026 15:01';
+const GAME_VERSION = '73';
+const BUILD_DATE = '14/12/2026 00:31';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -6052,6 +6066,8 @@ function checkMission() {
     const rw = Math.round(m.reward * fscale());
     // After the mission list changed, missions finished before are not paid twice
     const pay = m.v3 || (m.v2 && (S.mfrom || 1) < 2) || S.mission >= (S.mpaid || 0) ? rw : 0;
+    // v73: how long each mission took, to find where players get stuck (PostHog `mision`)
+    { const now = S.meta.playT || 0; if (typeof stat === 'function') stat('mision', { hecha: S.mission + 1, segundos: Math.round(now - (S.meta.mAt || 0)) }); S.meta.mAt = now; }
     S.mission++; if (pay) addCoins(pay); addXP(40); sfx.mission();
     toast(pay ? `¡Misión cumplida! +${fmt(pay)} monedas` : '¡Misión cumplida!');
 
@@ -6233,6 +6249,16 @@ function unstick() {
   return false;
 }
 let guidePad = null, guideTarget = null; // guidePad: what the player picked in the 🛒 list
+// v73 «no sé qué hacer»: while the mission costs more than you have, the arrow shows how to earn it,
+// first the nearest field, and once the basket has something, the counter. Missions without a price keep their own target.
+function earnTarget() {
+  const c = typeof missionCost === 'function' ? missionCost() : null;
+  if (c === null || c <= 0 || S.coins >= c) return null;
+  if (P.stack.length >= 3) { const sh = shopFor(P.stack[P.stack.length - 1].userData.item); return sh && sh.open ? sh.counter : COUNTER_ZONE; }
+  let best = null, bd = 1e9;
+  PATCHES.forEach(p => { if (!unlocked(p.id) || !reachable(p)) return; const d = (p.x - P.x) ** 2 + (p.z - P.z) ** 2; if (d < bd) { bd = d; best = p; } });
+  return best ? { x: best.x, z: best.z } : null;
+}
 let hintShown = S.tut < 3, moved = 0, bankT = 30;
 function update(dt) {
   if (TESTER && S.coins < 1e9) S.coins = 1e9; // Testers never run out of money, so they can see everything
@@ -6450,7 +6476,7 @@ function update(dt) {
   for (const pad of pads) {
     const on = pad === under;
     pad.g.position.y = on ? -.02 : 0;
-    pad.g.scale.setScalar(on && P.padHold < .6 ? 1 + Math.sin(P.padHold * 18) * .05 : 1);
+    pad.g.scale.setScalar((pad.focusS || 1) * (on && P.padHold < .6 ? 1 + Math.sin(P.padHold * 18) * .05 : 1)); // focusS: 29-labels.js
     if (on && P.padHold >= .6 && !pad.info.cost && pad.info.active) { P.padHold = -2; completePad(pad); continue; } // free pads just happen
     if (!on || P.padHold < .6 || S.coins <= 0 || P.payT > 0) continue;
     const info = pad.info, paid = S.paid[pad.id] || 0, left = info.cost - paid;
@@ -6498,6 +6524,7 @@ function update(dt) {
   else if (S.shops.farm.cash > 0 && S.mission < 8) target = CASH;
   else if (S.tut === 0) target = { x: PATCHES[0].x, z: PATCHES[0].z };
   else if (S.tut === 1 && P.stack.length >= 4) target = COUNTER_ZONE;
+  else if (S.tut >= 2 && earnTarget()) target = earnTarget();
   else if (S.tut >= 2) { const m = MISSIONS[S.mission], t0 = m && m.target(), t = t0 && t0.stall ? t0.stall : t0; if (t && (!t.g || t.g.visible)) target = t; else if (t && t.ref && areaOpen(t.ref.area || 1) && !zoneClean(t.ref.area || 1)) target = rubbleTarget(t.ref.area); }
   if (guidePad) { if (!guidePad.g.visible || ((P.x - guidePad.x) ** 2 + (P.z - guidePad.z) ** 2 < 1.2)) guidePad = null; else if (!full) target = guidePad; }
   guideTarget = target;
@@ -6549,6 +6576,11 @@ function updateLabels(dt) {
     pad.icon.position.y = 1.3 + Math.sin(now * 2.4 + pad.x * .7 + pad.z) * .08;
     const d = dist(pad.x, pad.z);
     const can = pad.info && pad.info.cost > 0 && S.coins >= pad.info.cost - (S.paid[pad.id] || 0);
+    // v73 less clutter: only the circle the arrow points at, the ones you can pay and the ones right by you stay full size;
+    // the rest shrink and lose their icon, so the ground does not fill up with circles
+    const aim = guideTarget && Math.abs(guideTarget.x - pad.x) < .1 && Math.abs(guideTarget.z - pad.z) < .1;
+    const focus = S.tut < 2 || aim || pad === guidePad || can || d < 4.5, fs = pad.focusS || 1;
+    pad.focusS = fs + ((focus ? 1 : .55) - fs) * .15; if (pad.icon.visible !== focus) pad.icon.visible = focus;
     if (!show(pad.label, d < (can || pad === guidePad ? 11 : 5.5))) return;
     pad.label.classList.toggle('near', d < 2.8 || can || pad === guidePad);
     pad.label.classList.toggle('can', !!can);
@@ -6650,7 +6682,8 @@ function updateLabels(dt) {
     const f = floats[i]; f.t += dt; place(f.n, toScreen(f.x, f.y, f.z));
     if (f.t > .9) { f.n.remove(); floats.splice(i, 1); }
   }
-  const bb = $('boostBtn'); bb.hidden = !boosted() && !lvlOn(4);
+  // v73: the ×2 offer is not always on screen: it shows for 45 s every 5 minutes of play (and while it runs)
+  const bb = $('boostBtn'); bb.hidden = !boosted() && !(lvlOn(4) && (S.meta.playT || 0) % 300 < 45);
   if (boosted()) { const s = Math.ceil((S.boostUntil - Date.now()) / 1000); bb.textContent = `×2 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; bb.classList.add('on'); }
   else if (bb.classList.contains('on') || bb.textContent !== '📺 ×2') { bb.textContent = '📺 ×2'; bb.classList.remove('on'); }
 }
@@ -6715,6 +6748,7 @@ function startEvent() {
   toast(`${name}: ¡${ITEMS[kind].name} se paga el triple durante 90 s!`); sfx.mission();
 }
 function newOrder() {
+  if (S.mission < 15) return; // v73: new players have one goal at a time (the mission)
   const kinds = availableKinds(); if (!kinds.length) return;
   const chosen = [...kinds].sort(() => Math.random() - .5).slice(0, Math.min(kinds.length, Math.random() < .5 ? 1 : 2));
   const items = chosen.map(k => ({ k, need: Math.max(4, Math.min(24, Math.round(55 / Math.sqrt(ITEMS[k].value)) + 3)), got: 0 }));
@@ -10416,9 +10450,9 @@ const HELP = [
   ['🛒', 'Comprar campos y edificios', 'Por la granja hay círculos con un dibujo y un precio. Ve hasta uno y quédate de pie encima: el dinero se paga solo, poco a poco. Si no te llega, lo pagado se guarda. Cuando ya te llega, el precio se pone verde.'],
   ['🛠️', 'Mejoras y ayudantes', 'Cajeras, cesta más grande, botas, ardillas que cosechan… se compran en el puesto «🛠️ Mejoras» de cada zona (el del toldo de rayas rojas). Písalo y toca el precio de lo que quieras.'],
   ['🚪', 'Zonas nuevas', 'Las verjas también tienen su círculo con precio. Algunas zonas nuevas están llenas de basura: bárrela andando por encima y vacía el saco en el contenedor 🗑️. Limpia, ya se puede construir.'],
-  ['🧭', 'Si no sabes qué hacer', 'Sigue la flecha: te lleva a tu misión (la pastilla de arriba). Si queda fuera de la pantalla, sale una flecha en el borde. El botón 🛒 de la derecha te enseña todo lo que puedes comprar: toca «📍 Ir».'],
+  ['🧭', 'Si no sabes qué hacer', 'Sigue la flecha: te lleva a tu misión (la pastilla de arriba). Si queda fuera de la pantalla, sale una flecha en el borde. La frase de abajo te dice el siguiente paso.'],
   ['✅', 'Zonas que van solas', 'Si un cliente espera demasiado, se va sin comprar: nada más. Cuando contratas a todos los trabajadores de una zona (cajeras, ayudantes y repartidores), esa zona vende y cobra sola y puedes olvidarte de ella. En el puesto 🛠️ pone cuántas mejoras faltan.'],
-  ['🎥', 'La cámara', 'El botón de la cámara cambia entre 4 vistas: normal, cerca, desde arriba y todo el mapa. 🔄 gira la vista.'],
+  ['🎥', 'La cámara', 'En el menú ☰: «🎥 Cambiar la cámara» pasa por las vistas (normal, cerca, desde arriba, todo el mapa) y «🔄 Girar la cámara» gira la vista.'],
   ['⏸️', 'Pausa', 'El botón ⏸️ para el juego. Si sales de la app, se pausa solo.'],
   ['🎁', 'Volver cada día', 'Cada día hay 3 misiones nuevas con cofre, y el cofre 🎁 de arriba vale más cuantos más días seguidos juegues.'],
 ];
@@ -10737,6 +10771,13 @@ function cgAd(sitio, pay, finish) {
   });
 }
 
+/* ================= One goal at a time (v73) ================= */
+// Players said the screen was too busy and they did not know what to do. The pause and camera buttons move into ☰
+// (styles.css hides the round ones), the 🛒 list is replaced by the mission line, the arrow and the bottom hint.
+$('mPauseBtn').addEventListener('click', () => { $('menu').hidden = true; sfx.drop(); pauseOn(); });
+$('mViewBtn').addEventListener('click', () => { $('menu').hidden = true; setCamMode(camMode + 1, true); });
+$('mTurnBtn').addEventListener('click', () => { $('menu').hidden = true; turnCam(1); });
+
 /* ================= Tips: each new system explains itself the first time it shows up ================= */
 // The opening tutorial stays short. Daily missions, morale and decisions, chores, mishaps, timed works and dirty zones
 // each get one or two cards the first time they appear (once per player, S.meta.tips), in the tutorial's own window.
@@ -10744,15 +10785,14 @@ if (!S.meta.tips || typeof S.meta.tips !== 'object') S.meta.tips = {};
 const TIPS = [
   { id: 'buy', line: '🟢 Verde = te llega. Quédate encima', when: () => buyItems().some(i => i.can && !i.stall), cards: [
     { icon: '🛒', title: '¡Ya puedes comprar algo!', text: 'Cuando el precio de un círculo se pone verde, te llega el dinero. Ve hasta él y quédate de pie encima: se paga solo.' },
-    { icon: '📍', title: 'El botón 🛒', text: 'El botón 🛒 de la derecha te enseña todo lo que puedes comprar ahora. Toca «📍 Ir» y sigue la flecha.' },
   ] },
   { id: 'sea', line: '⛵ Lleva carga al final del muelle', when: () => seaOpen(), cards: [
     { icon: '⛵', title: 'Tienes barco', text: 'Está en el muelle de esta isla. Lleva lo que produces hasta el círculo del final del muelle: se carga solo en la bodega.' },
     { icon: '🗺️', title: 'Abre el mapa y zarpa', text: 'Al pisar el círculo sale el muelle. Abre el mapa, toca una isla y el barco sale. Lo manejas con el dedo.' },
     { icon: '📈', title: 'Compra barato, vende caro', text: 'Cada isla paga distinto y los precios cambian cada día. Baja a las islas: hay cosas que recoger y sitio para tus huertos.' },
   ] },
-  { id: 'cam', line: '🎥 Toca la cámara para ver de otra forma', when: () => S.mission >= 3, cards: [
-    { icon: '🎥', title: 'Mueve la cámara', text: 'Toca el botón de la cámara para cambiar entre 4 vistas: normal, cerca, desde arriba y todo el mapa. 🔄 gira la vista.' },
+  { id: 'cam', line: '🎥 En ☰ puedes cambiar y girar la cámara', when: () => S.mission >= 3, cards: [
+    { icon: '🎥', title: 'Mueve la cámara', text: 'En el menú ☰ puedes cambiar entre las vistas (normal, cerca, desde arriba y todo el mapa) y girarla.' },
   ] },
   { id: 'film', line: '🎬 Pisa el círculo rosa del plató', when: () => filmHere(), cards: [
     { icon: '🎬', title: 'Vas a dirigir películas', text: 'Pisa el círculo rosa del plató y elige un guion. Después lleva allí lo que pide, y el decorado se irá montando.' },
@@ -10803,9 +10843,12 @@ function missionCost() {
 }
 function stuckLine() {
   if (S.tut < 2 || SEA.on) return '';
+  // v73: always the concrete next step, the same one the yellow arrow points at (earnTarget in 28-logic.js)
+  { const c = missionCost(); if (c !== null && c > 0) {
+    if (S.coins >= c) return '🛒 ¡Ya puedes comprar! Sigue la flecha amarilla';
+    return P.stack.length >= 3 ? `🧺 Al mostrador · faltan ${fmt(c - S.coins)} 🪙` : `🌷 Cosecha y vende · faltan ${fmt(c - S.coins)} 🪙`;
+  } }
   const now = performance.now(); if (stuckM !== S.mission) { stuckM = S.mission; stuckAt = now; return ''; }
-  // The first purchases are where new players get lost (only 17 % bought an upgrade, v69): early on, say it at once
-  if (S.mission < 10 && now - stuckAt > 4000) { const c = missionCost(); if (c !== null && c > 0 && S.coins >= c) return '🛒 ¡Ya puedes comprar! Sigue la flecha amarilla'; }
   const t = (now - stuckAt) / 1000; if (t < 40 || (t - 40) % 30 > 8) return '';
   const c = missionCost(); if (c === null || c <= 0) return '';
   return S.coins < c ? `💰 Te faltan ${fmt(c - S.coins)} monedas: cosecha y vende en el mostrador` : '➡️ ¡Ya puedes! Sigue la flecha amarilla';
@@ -11190,8 +11233,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '72';
-const BUILD_DATE = '13/12/2026 15:01';
+const GAME_VERSION = '73';
+const BUILD_DATE = '14/12/2026 00:31';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -14920,6 +14963,8 @@ function checkMission() {
     const rw = Math.round(m.reward * fscale());
     // After the mission list changed, missions finished before are not paid twice
     const pay = m.v3 || (m.v2 && (S.mfrom || 1) < 2) || S.mission >= (S.mpaid || 0) ? rw : 0;
+    // v73: how long each mission took, to find where players get stuck (PostHog `mision`)
+    { const now = S.meta.playT || 0; if (typeof stat === 'function') stat('mision', { hecha: S.mission + 1, segundos: Math.round(now - (S.meta.mAt || 0)) }); S.meta.mAt = now; }
     S.mission++; if (pay) addCoins(pay); addXP(40); sfx.mission();
     toast(pay ? `Mission complete! +${fmt(pay)} coins` : 'Mission complete!');
 
@@ -15101,6 +15146,16 @@ function unstick() {
   return false;
 }
 let guidePad = null, guideTarget = null; // guidePad: what the player picked in the 🛒 list
+// v73 «no sé qué hacer»: while the mission costs more than you have, the arrow shows how to earn it,
+// first the nearest field, and once the basket has something, the counter. Missions without a price keep their own target.
+function earnTarget() {
+  const c = typeof missionCost === 'function' ? missionCost() : null;
+  if (c === null || c <= 0 || S.coins >= c) return null;
+  if (P.stack.length >= 3) { const sh = shopFor(P.stack[P.stack.length - 1].userData.item); return sh && sh.open ? sh.counter : COUNTER_ZONE; }
+  let best = null, bd = 1e9;
+  PATCHES.forEach(p => { if (!unlocked(p.id) || !reachable(p)) return; const d = (p.x - P.x) ** 2 + (p.z - P.z) ** 2; if (d < bd) { bd = d; best = p; } });
+  return best ? { x: best.x, z: best.z } : null;
+}
 let hintShown = S.tut < 3, moved = 0, bankT = 30;
 function update(dt) {
   if (TESTER && S.coins < 1e9) S.coins = 1e9; // Testers never run out of money, so they can see everything
@@ -15318,7 +15373,7 @@ function update(dt) {
   for (const pad of pads) {
     const on = pad === under;
     pad.g.position.y = on ? -.02 : 0;
-    pad.g.scale.setScalar(on && P.padHold < .6 ? 1 + Math.sin(P.padHold * 18) * .05 : 1);
+    pad.g.scale.setScalar((pad.focusS || 1) * (on && P.padHold < .6 ? 1 + Math.sin(P.padHold * 18) * .05 : 1)); // focusS: 29-labels.js
     if (on && P.padHold >= .6 && !pad.info.cost && pad.info.active) { P.padHold = -2; completePad(pad); continue; } // free pads just happen
     if (!on || P.padHold < .6 || S.coins <= 0 || P.payT > 0) continue;
     const info = pad.info, paid = S.paid[pad.id] || 0, left = info.cost - paid;
@@ -15366,6 +15421,7 @@ function update(dt) {
   else if (S.shops.farm.cash > 0 && S.mission < 8) target = CASH;
   else if (S.tut === 0) target = { x: PATCHES[0].x, z: PATCHES[0].z };
   else if (S.tut === 1 && P.stack.length >= 4) target = COUNTER_ZONE;
+  else if (S.tut >= 2 && earnTarget()) target = earnTarget();
   else if (S.tut >= 2) { const m = MISSIONS[S.mission], t0 = m && m.target(), t = t0 && t0.stall ? t0.stall : t0; if (t && (!t.g || t.g.visible)) target = t; else if (t && t.ref && areaOpen(t.ref.area || 1) && !zoneClean(t.ref.area || 1)) target = rubbleTarget(t.ref.area); }
   if (guidePad) { if (!guidePad.g.visible || ((P.x - guidePad.x) ** 2 + (P.z - guidePad.z) ** 2 < 1.2)) guidePad = null; else if (!full) target = guidePad; }
   guideTarget = target;
@@ -15417,6 +15473,11 @@ function updateLabels(dt) {
     pad.icon.position.y = 1.3 + Math.sin(now * 2.4 + pad.x * .7 + pad.z) * .08;
     const d = dist(pad.x, pad.z);
     const can = pad.info && pad.info.cost > 0 && S.coins >= pad.info.cost - (S.paid[pad.id] || 0);
+    // v73 less clutter: only the circle the arrow points at, the ones you can pay and the ones right by you stay full size;
+    // the rest shrink and lose their icon, so the ground does not fill up with circles
+    const aim = guideTarget && Math.abs(guideTarget.x - pad.x) < .1 && Math.abs(guideTarget.z - pad.z) < .1;
+    const focus = S.tut < 2 || aim || pad === guidePad || can || d < 4.5, fs = pad.focusS || 1;
+    pad.focusS = fs + ((focus ? 1 : .55) - fs) * .15; if (pad.icon.visible !== focus) pad.icon.visible = focus;
     if (!show(pad.label, d < (can || pad === guidePad ? 11 : 5.5))) return;
     pad.label.classList.toggle('near', d < 2.8 || can || pad === guidePad);
     pad.label.classList.toggle('can', !!can);
@@ -15518,7 +15579,8 @@ function updateLabels(dt) {
     const f = floats[i]; f.t += dt; place(f.n, toScreen(f.x, f.y, f.z));
     if (f.t > .9) { f.n.remove(); floats.splice(i, 1); }
   }
-  const bb = $('boostBtn'); bb.hidden = !boosted() && !lvlOn(4);
+  // v73: the ×2 offer is not always on screen: it shows for 45 s every 5 minutes of play (and while it runs)
+  const bb = $('boostBtn'); bb.hidden = !boosted() && !(lvlOn(4) && (S.meta.playT || 0) % 300 < 45);
   if (boosted()) { const s = Math.ceil((S.boostUntil - Date.now()) / 1000); bb.textContent = `×2 ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; bb.classList.add('on'); }
   else if (bb.classList.contains('on') || bb.textContent !== '📺 ×2') { bb.textContent = '📺 ×2'; bb.classList.remove('on'); }
 }
@@ -15583,6 +15645,7 @@ function startEvent() {
   toast(`${name}: ${ITEMS[kind].name} pay triple for 90 s!`); sfx.mission();
 }
 function newOrder() {
+  if (S.mission < 15) return; // v73: new players have one goal at a time (the mission)
   const kinds = availableKinds(); if (!kinds.length) return;
   const chosen = [...kinds].sort(() => Math.random() - .5).slice(0, Math.min(kinds.length, Math.random() < .5 ? 1 : 2));
   const items = chosen.map(k => ({ k, need: Math.max(4, Math.min(24, Math.round(55 / Math.sqrt(ITEMS[k].value)) + 3)), got: 0 }));
@@ -19284,9 +19347,9 @@ const HELP = [
   ['🛒', 'Buying fields and buildings', 'Around the farm there are circles with a picture and a price. Go to one and stand on it: the money is paid by itself, bit by bit. If you can’t afford it, what you’ve paid is kept. When you can afford it, the price turns green.'],
   ['🛠️', 'Upgrades and helpers', 'Cashiers, a bigger basket, boots, squirrels that harvest… are bought at each zone’s «🛠️ Upgrades» stall (the one with the red-striped awning). Step on it and tap the price of what you want.'],
   ['🚪', 'New zones', 'Gates also have their circle with a price. Some new zones are full of rubbish: sweep it by walking over it and empty the sack in the bin 🗑️. Once clean, you can build.'],
-  ['🧭', 'If you don’t know what to do', 'Follow the arrow: it takes you to your mission (the pill at the top). If it’s off the screen, an arrow appears at the edge. The 🛒 button on the right shows you everything you can buy: tap «📍 Go».'],
+  ['🧭', 'If you don’t know what to do', 'Follow the arrow: it takes you to your mission (the pill at the top). If it is off screen, an arrow shows at the edge. The line at the bottom tells you the next step.'],
   ['✅', 'Zones that run by themselves', 'If a customer waits too long, they leave without buying: that’s all. When you hire all the workers in a zone (cashiers, helpers and carriers), that zone sells and charges by itself and you can forget about it. The 🛠️ stall says how many upgrades are left.'],
-  ['🎥', 'The camera', 'The camera button switches between 4 views: normal, close, from above and whole map. 🔄 rotates the view.'],
+  ['🎥', 'The camera', 'In the ☰ menu: «🎥 Change camera» goes through the views (normal, close, from above, whole map) and «🔄 Turn camera» turns the view.'],
   ['⏸️', 'Pause', 'The ⏸️ button pauses the game. If you leave the app, it pauses by itself.'],
   ['🎁', 'Come back every day', 'Every day there are 3 new missions with a chest, and the 🎁 chest at the top is worth more the more days in a row you play.'],
 ];
@@ -19605,6 +19668,13 @@ function cgAd(sitio, pay, finish) {
   });
 }
 
+/* ================= One goal at a time (v73) ================= */
+// Players said the screen was too busy and they did not know what to do. The pause and camera buttons move into ☰
+// (styles.css hides the round ones), the 🛒 list is replaced by the mission line, the arrow and the bottom hint.
+$('mPauseBtn').addEventListener('click', () => { $('menu').hidden = true; sfx.drop(); pauseOn(); });
+$('mViewBtn').addEventListener('click', () => { $('menu').hidden = true; setCamMode(camMode + 1, true); });
+$('mTurnBtn').addEventListener('click', () => { $('menu').hidden = true; turnCam(1); });
+
 /* ================= Tips: each new system explains itself the first time it shows up ================= */
 // The opening tutorial stays short. Daily missions, morale and decisions, chores, mishaps, timed works and dirty zones
 // each get one or two cards the first time they appear (once per player, S.meta.tips), in the tutorial's own window.
@@ -19612,15 +19682,14 @@ if (!S.meta.tips || typeof S.meta.tips !== 'object') S.meta.tips = {};
 const TIPS = [
   { id: 'buy', line: '🟢 Green = you can afford it. Stand on it', when: () => buyItems().some(i => i.can && !i.stall), cards: [
     { icon: '🛒', title: 'You can buy something now!', text: 'When a circle’s price turns green, you can afford it. Go to it and stand on it: it pays by itself.' },
-    { icon: '📍', title: 'The 🛒 button', text: 'The 🛒 button on the right shows you everything you can buy now. Tap «📍 Go» and follow the arrow.' },
   ] },
   { id: 'sea', line: '⛵ Take cargo to the end of the pier', when: () => seaOpen(), cards: [
     { icon: '⛵', title: 'You have a ship', text: 'It’s at this island’s pier. Take what you produce to the circle at the end of the pier: it loads into the hold by itself.' },
     { icon: '🗺️', title: 'Open the map and set sail', text: 'Step on the circle and the pier appears. Open the map, tap an island and the ship sets off. You steer it with your finger.' },
     { icon: '📈', title: 'Buy cheap, sell dear', text: 'Each island pays differently and prices change every day. Go ashore on the islands: there are things to pick up and room for your gardens.' },
   ] },
-  { id: 'cam', line: '🎥 Tap the camera to see things differently', when: () => S.mission >= 3, cards: [
-    { icon: '🎥', title: 'Move the camera', text: 'Tap the camera button to switch between 4 views: normal, close, from above and whole map. 🔄 rotates the view.' },
+  { id: 'cam', line: '🎥 In ☰ you can change and turn the camera', when: () => S.mission >= 3, cards: [
+    { icon: '🎥', title: 'Move the camera', text: 'In the ☰ menu you can switch between the views (normal, close, from above and whole map) and turn it.' },
   ] },
   { id: 'film', line: '🎬 Step on the set’s pink circle', when: () => filmHere(), cards: [
     { icon: '🎬', title: 'You’re going to direct movies', text: 'Step on the set’s pink circle and choose a script. Then bring what it asks for, and the set will be built bit by bit.' },
@@ -19671,9 +19740,12 @@ function missionCost() {
 }
 function stuckLine() {
   if (S.tut < 2 || SEA.on) return '';
+  // v73: always the concrete next step, the same one the yellow arrow points at (earnTarget in 28-logic.js)
+  { const c = missionCost(); if (c !== null && c > 0) {
+    if (S.coins >= c) return '🛒 You can buy something! Follow the yellow arrow';
+    return P.stack.length >= 3 ? `🧺 To the counter · ${fmt(c - S.coins)} 🪙 to go` : `🌷 Harvest and sell · ${fmt(c - S.coins)} 🪙 to go`;
+  } }
   const now = performance.now(); if (stuckM !== S.mission) { stuckM = S.mission; stuckAt = now; return ''; }
-  // The first purchases are where new players get lost (only 17 % bought an upgrade, v69): early on, say it at once
-  if (S.mission < 10 && now - stuckAt > 4000) { const c = missionCost(); if (c !== null && c > 0 && S.coins >= c) return '🛒 You can buy something! Follow the yellow arrow'; }
   const t = (now - stuckAt) / 1000; if (t < 40 || (t - 40) % 30 > 8) return '';
   const c = missionCost(); if (c === null || c <= 0) return '';
   return S.coins < c ? `💰 You need ${fmt(c - S.coins)} more coins: harvest and sell at the counter` : '➡️ You can now! Follow the yellow arrow';
