@@ -2321,8 +2321,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '69';
-const BUILD_DATE = '12/12/2026 13:19';
+const GAME_VERSION = '70';
+const BUILD_DATE = '13/12/2026 10:18';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -3007,6 +3007,7 @@ const LIGHT = GFX.v2 ? { hemi: .85, sun: 1.45 } : { hemi: .7, sun: 1.6 };
 const hemi = new T.HemisphereLight(GFX.v2 ? 0xcfe4ff : 0xd4eaff, GFX.v2 ? 0xb8a070 : 0xa89a5c, LIGHT.hemi); scene.add(hemi);
 const sun = new T.DirectionalLight(GFX.v2 ? 0xffe2b0 : 0xffecc8, LIGHT.sun);
 sun.castShadow = true; sun.shadow.mapSize.set(GFX.shadow, GFX.shadow);
+try { if (!GFX.forced && !GFX.tier && localStorage.getItem('huerto-sombras') === 'no') sun.castShadow = false; } catch (e) {}
 Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -3044,6 +3045,7 @@ function gfxTick(now, dt) {
   if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); }
   else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   else if (pr > low) { renderer.setPixelRatio(Math.max(low, pr - .25)); resize(); }
+  else if (!GFX.tier && sun.castShadow) { sun.castShadow = false; try { localStorage.setItem('huerto-sombras', 'no'); } catch (e) {} } // slowest phones: no shadows (also next time)
   else if (GFX.tier) { try { localStorage.setItem('huerto-gfx', GFX.tier - 1); } catch (e) {} gfxWatch.wait = 1e9; }
 }
 
@@ -5033,6 +5035,8 @@ function completePad(pad) {
     $('moveOverlay').hidden = false; return;
   }
   delete S.paid[pad.id]; addXP(15);
+  // The first three purchases get a little party, so new players feel that buying is the game
+  if ((S.meta.buys = (S.meta.buys || 0) + 1) <= 3) { confetti(); sfx.mission(); }
   const kind = pad.kind, r = pad.ref;
   if (kind === 'upg') {
     S.lv[pad.id]++;
@@ -9762,6 +9766,8 @@ const markSeen = k => { S.meta.scenes[k] = true; };
 {
   const st = story();
   if (st && S.mission >= 3) markSeen(THEME.id + ':intro');
+  // CrazyGames: a third of new players left during the opening cards (v69 data), so there the game starts playing at once
+  if (st && window.CRAZY && THEME.id === 'valle') markSeen(THEME.id + ':intro');
   if (st) st.steps.forEach(s => { if (s.when() && S.mission > 2) markSeen(THEME.id + ':' + s.id); });
 }
 function renderStory() {
@@ -10116,7 +10122,7 @@ $('xmasAd').addEventListener('click', () => {
 });
 // Opens by itself once per session when today's gift is waiting and nothing else is on screen
 function checkXmas() {
-  if (xmasAsked || !xmasOn() || S.mission < 2 || !adventReady() || surveyBlocked() || !$('surveyOverlay').hidden || !$('xmasOverlay').hidden || !$('albumOverlay').hidden) return;
+  if (xmasAsked || !xmasOn() || S.mission < 2 || (S.meta.playT || 0) < 300 || !adventReady() || surveyBlocked() || !$('surveyOverlay').hidden || !$('xmasOverlay').hidden || !$('albumOverlay').hidden) return;
   xmasAsked = true; showAdvent();
 }
 
@@ -10793,6 +10799,8 @@ function missionCost() {
 function stuckLine() {
   if (S.tut < 2 || SEA.on) return '';
   const now = performance.now(); if (stuckM !== S.mission) { stuckM = S.mission; stuckAt = now; return ''; }
+  // The first purchases are where new players get lost (only 17 % bought an upgrade, v69): early on, say it at once
+  if (S.mission < 10 && now - stuckAt > 4000) { const c = missionCost(); if (c !== null && c > 0 && S.coins >= c) return '🛒 ¡Ya puedes comprar! Sigue la flecha amarilla'; }
   const t = (now - stuckAt) / 1000; if (t < 40 || (t - 40) % 30 > 8) return '';
   const c = missionCost(); if (c === null || c <= 0) return '';
   return S.coins < c ? `💰 Te faltan ${fmt(c - S.coins)} monedas: cosecha y vende en el mostrador` : '➡️ ¡Ya puedes! Sigue la flecha amarilla';
@@ -11177,8 +11185,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '69';
-const BUILD_DATE = '12/12/2026 13:19';
+const GAME_VERSION = '70';
+const BUILD_DATE = '13/12/2026 10:18';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -11863,6 +11871,7 @@ const LIGHT = GFX.v2 ? { hemi: .85, sun: 1.45 } : { hemi: .7, sun: 1.6 };
 const hemi = new T.HemisphereLight(GFX.v2 ? 0xcfe4ff : 0xd4eaff, GFX.v2 ? 0xb8a070 : 0xa89a5c, LIGHT.hemi); scene.add(hemi);
 const sun = new T.DirectionalLight(GFX.v2 ? 0xffe2b0 : 0xffecc8, LIGHT.sun);
 sun.castShadow = true; sun.shadow.mapSize.set(GFX.shadow, GFX.shadow);
+try { if (!GFX.forced && !GFX.tier && localStorage.getItem('huerto-sombras') === 'no') sun.castShadow = false; } catch (e) {}
 Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -11900,6 +11909,7 @@ function gfxTick(now, dt) {
   if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); }
   else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   else if (pr > low) { renderer.setPixelRatio(Math.max(low, pr - .25)); resize(); }
+  else if (!GFX.tier && sun.castShadow) { sun.castShadow = false; try { localStorage.setItem('huerto-sombras', 'no'); } catch (e) {} } // slowest phones: no shadows (also next time)
   else if (GFX.tier) { try { localStorage.setItem('huerto-gfx', GFX.tier - 1); } catch (e) {} gfxWatch.wait = 1e9; }
 }
 
@@ -13889,6 +13899,8 @@ function completePad(pad) {
     $('moveOverlay').hidden = false; return;
   }
   delete S.paid[pad.id]; addXP(15);
+  // The first three purchases get a little party, so new players feel that buying is the game
+  if ((S.meta.buys = (S.meta.buys || 0) + 1) <= 3) { confetti(); sfx.mission(); }
   const kind = pad.kind, r = pad.ref;
   if (kind === 'upg') {
     S.lv[pad.id]++;
@@ -18618,6 +18630,8 @@ const markSeen = k => { S.meta.scenes[k] = true; };
 {
   const st = story();
   if (st && S.mission >= 3) markSeen(THEME.id + ':intro');
+  // CrazyGames: a third of new players left during the opening cards (v69 data), so there the game starts playing at once
+  if (st && window.CRAZY && THEME.id === 'valle') markSeen(THEME.id + ':intro');
   if (st) st.steps.forEach(s => { if (s.when() && S.mission > 2) markSeen(THEME.id + ':' + s.id); });
 }
 function renderStory() {
@@ -18972,7 +18986,7 @@ $('xmasAd').addEventListener('click', () => {
 });
 // Opens by itself once per session when today's gift is waiting and nothing else is on screen
 function checkXmas() {
-  if (xmasAsked || !xmasOn() || S.mission < 2 || !adventReady() || surveyBlocked() || !$('surveyOverlay').hidden || !$('xmasOverlay').hidden || !$('albumOverlay').hidden) return;
+  if (xmasAsked || !xmasOn() || S.mission < 2 || (S.meta.playT || 0) < 300 || !adventReady() || surveyBlocked() || !$('surveyOverlay').hidden || !$('xmasOverlay').hidden || !$('albumOverlay').hidden) return;
   xmasAsked = true; showAdvent();
 }
 
@@ -19649,6 +19663,8 @@ function missionCost() {
 function stuckLine() {
   if (S.tut < 2 || SEA.on) return '';
   const now = performance.now(); if (stuckM !== S.mission) { stuckM = S.mission; stuckAt = now; return ''; }
+  // The first purchases are where new players get lost (only 17 % bought an upgrade, v69): early on, say it at once
+  if (S.mission < 10 && now - stuckAt > 4000) { const c = missionCost(); if (c !== null && c > 0 && S.coins >= c) return '🛒 You can buy something! Follow the yellow arrow'; }
   const t = (now - stuckAt) / 1000; if (t < 40 || (t - 40) % 30 > 8) return '';
   const c = missionCost(); if (c === null || c <= 0) return '';
   return S.coins < c ? `💰 You need ${fmt(c - S.coins)} more coins: harvest and sell at the counter` : '➡️ You can now! Follow the yellow arrow';
