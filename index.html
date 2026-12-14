@@ -2336,8 +2336,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '73';
-const BUILD_DATE = '14/12/2026 00:31';
+const GAME_VERSION = '74';
+const BUILD_DATE = '14/12/2026 01:45';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -6566,7 +6566,8 @@ function update(dt) {
 
 // Labels only show up close to Sonia, and with fewer words the farther away they are, so the screen stays clean
 function updateLabels(dt) {
-  const place = (el, s) => { el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; };
+  // v74: labels near the screen edge are pushed in so they are not cut («¡A cobrar!» was half off screen on a phone)
+  const place = (el, s) => { let x = s.x; const W = window.innerWidth; if (x < 110 || x > W - 110) { const hw = el.offsetWidth / 2 + 6; x = Math.min(Math.max(x, hw), W - hw); } el.style.left = x + 'px'; el.style.top = s.y + 'px'; };
   const setHtml = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
   const show = (el, on) => { if (el.hidden === on) el.hidden = !on; return on; };
   const dist = (x, z) => Math.hypot(x - P.x, z - P.z);
@@ -10246,7 +10247,8 @@ function santaLeave(done) {
   stat('papa_noel', { accion: 'cumplido' }); save();
 }
 function xmasPlay(dt) {
-  if (!xmasScene || S.mission < 2) { $('santaBar').hidden = true; return; }
+  // v74: Papá Noel and the sweets wait until mission 15, like special orders: new players have one goal at a time
+  if (!xmasScene || S.mission < 15) { $('santaBar').hidden = true; return; }
   const stock = treatStock(), w = new T.Vector3();
   // The stall: stand on the ring to turn what you carry into sweets
   let onRing = false;
@@ -10274,6 +10276,9 @@ function xmasPlay(dt) {
   const want = xmasP.order ? Object.keys(xmasP.order).filter(k => xmasP.order[k] > 0).map(k => `${TREATS[k].icon}${xmasP.order[k]}`).join(' ') : '';
   const txt = want ? `🎅 Pide ${want} · ${Math.ceil(xmasP.t)} s${have ? ' | Tienes ' + have : ''}` : have;
   const bar = $('santaBar'); bar.hidden = !txt; if (bar.textContent !== txt) bar.textContent = txt;
+  // v74: never on top of the hint line at the bottom (seen on an Android): sit just above it
+  const h = $('hint'), up = txt && h && !h.hidden && h.textContent && getComputedStyle(h).opacity > .1 ? window.innerHeight - h.getBoundingClientRect().top + 8 : 0;
+  const want2 = up ? up + 'px' : ''; if (bar.style.bottom !== want2) bar.style.bottom = want2;
 }
 
 /* ================= Decorations ================= */
@@ -11233,8 +11238,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '73';
-const BUILD_DATE = '14/12/2026 00:31';
+const GAME_VERSION = '74';
+const BUILD_DATE = '14/12/2026 01:45';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -15463,7 +15468,8 @@ function update(dt) {
 
 // Labels only show up close to Sonia, and with fewer words the farther away they are, so the screen stays clean
 function updateLabels(dt) {
-  const place = (el, s) => { el.style.left = s.x + 'px'; el.style.top = s.y + 'px'; };
+  // v74: labels near the screen edge are pushed in so they are not cut («¡A cobrar!» was half off screen on a phone)
+  const place = (el, s) => { let x = s.x; const W = window.innerWidth; if (x < 110 || x > W - 110) { const hw = el.offsetWidth / 2 + 6; x = Math.min(Math.max(x, hw), W - hw); } el.style.left = x + 'px'; el.style.top = s.y + 'px'; };
   const setHtml = (el, html) => { if (el._html !== html) { el.innerHTML = html; el._html = html; } };
   const show = (el, on) => { if (el.hidden === on) el.hidden = !on; return on; };
   const dist = (x, z) => Math.hypot(x - P.x, z - P.z);
@@ -19143,7 +19149,8 @@ function santaLeave(done) {
   stat('papa_noel', { accion: 'cumplido' }); save();
 }
 function xmasPlay(dt) {
-  if (!xmasScene || S.mission < 2) { $('santaBar').hidden = true; return; }
+  // v74: Papá Noel and the sweets wait until mission 15, like special orders: new players have one goal at a time
+  if (!xmasScene || S.mission < 15) { $('santaBar').hidden = true; return; }
   const stock = treatStock(), w = new T.Vector3();
   // The stall: stand on the ring to turn what you carry into sweets
   let onRing = false;
@@ -19171,6 +19178,9 @@ function xmasPlay(dt) {
   const want = xmasP.order ? Object.keys(xmasP.order).filter(k => xmasP.order[k] > 0).map(k => `${TREATS[k].icon}${xmasP.order[k]}`).join(' ') : '';
   const txt = want ? `🎅 Wants ${want} · ${Math.ceil(xmasP.t)} s${have ? ' | You have ' + have : ''}` : have;
   const bar = $('santaBar'); bar.hidden = !txt; if (bar.textContent !== txt) bar.textContent = txt;
+  // v74: never on top of the hint line at the bottom (seen on an Android): sit just above it
+  const h = $('hint'), up = txt && h && !h.hidden && h.textContent && getComputedStyle(h).opacity > .1 ? window.innerHeight - h.getBoundingClientRect().top + 8 : 0;
+  const want2 = up ? up + 'px' : ''; if (bar.style.bottom !== want2) bar.style.bottom = want2;
 }
 
 /* ================= Decorations ================= */
