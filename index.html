@@ -2344,8 +2344,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '75';
-const BUILD_DATE = '15/12/2026 07:23';
+const GAME_VERSION = '76';
+const BUILD_DATE = '18/12/2026 09:31';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -3030,7 +3030,7 @@ const LIGHT = GFX.v2 ? { hemi: .85, sun: 1.45 } : { hemi: .7, sun: 1.6 };
 const hemi = new T.HemisphereLight(GFX.v2 ? 0xcfe4ff : 0xd4eaff, GFX.v2 ? 0xb8a070 : 0xa89a5c, LIGHT.hemi); scene.add(hemi);
 const sun = new T.DirectionalLight(GFX.v2 ? 0xffe2b0 : 0xffecc8, LIGHT.sun);
 sun.castShadow = true; sun.shadow.mapSize.set(GFX.shadow, GFX.shadow);
-try { if (!GFX.forced && !GFX.tier && localStorage.getItem('huerto-sombras') === 'no') sun.castShadow = false; } catch (e) {}
+try { if (!GFX.forced && localStorage.getItem('huerto-sombras') === 'no') sun.castShadow = false; } catch (e) {}
 Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -3064,11 +3064,11 @@ function gfxTick(now, dt) {
   const fps = gfxWatch.n / gfxWatch.t; gfxWatch.t = gfxWatch.n = 0;
   if (fps >= 36) return;
   const pr = renderer.getPixelRatio();
-  const low = GFX.phone ? .75 : 1; // a phone may go under 1 (a little blurry, but smooth)
+  const low = GFX.phone || fps < 28 ? .75 : 1; // a phone (or a very slow computer) may go under 1 (a little blurry, but smooth)
   if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); }
   else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   else if (pr > low) { renderer.setPixelRatio(Math.max(low, pr - .25)); resize(); }
-  else if (!GFX.tier && sun.castShadow) { sun.castShadow = false; try { localStorage.setItem('huerto-sombras', 'no'); } catch (e) {} } // slowest phones: no shadows (also next time)
+  else if (sun.castShadow && (!GFX.tier || fps < 30)) { sun.castShadow = false; try { localStorage.setItem('huerto-sombras', 'no'); } catch (e) {} } // slowest phones and (v76) slow computers: no shadows, also next time
   else if (GFX.tier) { try { localStorage.setItem('huerto-gfx', GFX.tier - 1); } catch (e) {} gfxWatch.wait = 1e9; }
 }
 
@@ -11254,8 +11254,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '75';
-const BUILD_DATE = '15/12/2026 07:23';
+const GAME_VERSION = '76';
+const BUILD_DATE = '18/12/2026 09:31';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -11940,7 +11940,7 @@ const LIGHT = GFX.v2 ? { hemi: .85, sun: 1.45 } : { hemi: .7, sun: 1.6 };
 const hemi = new T.HemisphereLight(GFX.v2 ? 0xcfe4ff : 0xd4eaff, GFX.v2 ? 0xb8a070 : 0xa89a5c, LIGHT.hemi); scene.add(hemi);
 const sun = new T.DirectionalLight(GFX.v2 ? 0xffe2b0 : 0xffecc8, LIGHT.sun);
 sun.castShadow = true; sun.shadow.mapSize.set(GFX.shadow, GFX.shadow);
-try { if (!GFX.forced && !GFX.tier && localStorage.getItem('huerto-sombras') === 'no') sun.castShadow = false; } catch (e) {}
+try { if (!GFX.forced && localStorage.getItem('huerto-sombras') === 'no') sun.castShadow = false; } catch (e) {}
 Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 60 });
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = .02; sun.shadow.radius = 3;
 scene.add(sun, sun.target);
@@ -11974,11 +11974,11 @@ function gfxTick(now, dt) {
   const fps = gfxWatch.n / gfxWatch.t; gfxWatch.t = gfxWatch.n = 0;
   if (fps >= 36) return;
   const pr = renderer.getPixelRatio();
-  const low = GFX.phone ? .75 : 1; // a phone may go under 1 (a little blurry, but smooth)
+  const low = GFX.phone || fps < 28 ? .75 : 1; // a phone (or a very slow computer) may go under 1 (a little blurry, but smooth)
   if (pr > 1) { renderer.setPixelRatio(Math.max(1, pr - .25)); resize(); }
   else if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
   else if (pr > low) { renderer.setPixelRatio(Math.max(low, pr - .25)); resize(); }
-  else if (!GFX.tier && sun.castShadow) { sun.castShadow = false; try { localStorage.setItem('huerto-sombras', 'no'); } catch (e) {} } // slowest phones: no shadows (also next time)
+  else if (sun.castShadow && (!GFX.tier || fps < 30)) { sun.castShadow = false; try { localStorage.setItem('huerto-sombras', 'no'); } catch (e) {} } // slowest phones and (v76) slow computers: no shadows, also next time
   else if (GFX.tier) { try { localStorage.setItem('huerto-gfx', GFX.tier - 1); } catch (e) {} gfxWatch.wait = 1e9; }
 }
 
