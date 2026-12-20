@@ -639,6 +639,9 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 /* v75: the upgrade the mission asks for, inside the 🛠️ stall */
 .prow.goal { background: #fff3b0; box-shadow: 0 0 0 3px #f2b705; }
 .prow.goal button:not(:disabled) { animation: lawpulse 1s ease-in-out infinite; }
+
+/* v77: big buy button in the first upgrades */
+.prow button.buybig { font-size: 17px; padding: 10px 14px; white-space: nowrap; }
 </style>
 
 <div id="game"></div>
@@ -1616,6 +1619,9 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 /* v75: the upgrade the mission asks for, inside the 🛠️ stall */
 .prow.goal { background: #fff3b0; box-shadow: 0 0 0 3px #f2b705; }
 .prow.goal button:not(:disabled) { animation: lawpulse 1s ease-in-out infinite; }
+
+/* v77: big buy button in the first upgrades */
+.prow button.buybig { font-size: 17px; padding: 10px 14px; white-space: nowrap; }
 </style>
 
 <div id="game"></div>
@@ -2344,8 +2350,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '76';
-const BUILD_DATE = '18/12/2026 09:31';
+const GAME_VERSION = '77';
+const BUILD_DATE = '20/12/2026 22:06';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -5924,7 +5930,10 @@ const MISSIONS = [
   { text: 'Construye el gallinero', reward: 1500, goal: 1, prog: () => b1('coop'), target: padT('coop') },
   { text: 'Construye la prensa de aceite', reward: 2000, goal: 1, prog: () => b1('press'), target: padT('press') },
   { text: 'Contrata una cajera en la tienda del bosque', reward: 2000, goal: 1, prog: () => S.lv.cashier_forest, target: padT('cashier_forest'), v2: true },
-  { text: 'Atrapa a un ladrón (o que lo atrape la policía)', reward: 4000, goal: 1, prog: () => S.caughtThieves || 0, target: () => null, v3: true },
+  // v77: in calm mode there are no thieves, so this mission could never be done (16 players stuck here on CrazyGames).
+  // Same place in the list so saves keep their mission number
+  CALM ? { text: 'Atiende a 25 clientes en la tienda del bosque', reward: 4000, goal: 25, prog: () => S.servedBy.forest || 0, target: () => SHOPS[1].counter, v3: true }
+    : { text: 'Atrapa a un ladrón (o que lo atrape la policía)', reward: 4000, goal: 1, prog: () => S.caughtThieves || 0, target: () => null, v3: true },
   { text: 'Compra el tractor', reward: 2500, goal: 1, prog: () => S.lv.tractor, target: padT('tractor') },
   { text: 'Entrena a tus ayudantes', reward: 2500, goal: 1, prog: () => S.lv.workers, target: padT('workers') },
   { text: 'Construye 3 casas', reward: 3000, goal: 3, prog: () => houses(), target: () => padById(['house1', 'house2', 'house3', 'house4', 'house5'].find(id => !isBuilt(id)) || 'house5') },
@@ -7029,7 +7038,7 @@ function openPanel(kind) {
   } else if (kind === 'sea') {
     ({ title, sub, rows } = seaPanel());
   } else if (kind === 'stall') {
-    title = '🛠️ Mejoras'; sub = 'Las mejoras de esta zona. Cada vez que compras una, aparece otra nueva.';
+    title = '🛠️ Mejoras'; sub = stallEarly() ? 'Pulsa el botón amarillo para comprar' : 'Las mejoras de esta zona. Cada vez que compras una, aparece otra nueva.';
     rows = stallRows();
   } else if (kind === 'work') {
     title = `🏗️ Obra: ${workPad ? workPad.info.name : ''}`; sub = 'Los edificios grandes tardan un rato en construirse.';
@@ -8147,21 +8156,27 @@ function stallGoal(pad) {
   if (!t || !pad.list.includes(t)) return null;
   return upgState(t) === 'hidden' ? pad.list.find(q => upgState(q) === 'open' && !S.lv[q.id]) || null : t;
 }
+// v77: the cashier is the first thing a player ever buys, and 26 of them stood at this panel with the money and never
+// pressed the button (too much text: «make it run alone», locked rows, the police…). Early on it only shows what can be
+// bought now, with a big «Buy» button
+const stallEarly = () => S.mission < 8, BUY_TX = 'Comprar ';
 function stallRows() {
   const pad = stallOpen; if (!pad) return '';
-  let hidden = 0, teased = false;
+  let hidden = 0, teased = false; const early = stallEarly();
   const rows = pad.list.map(p => {
     const st = upgState(p), r = p.ref, l = S.lv[p.id], info = padInfo(p);
     const lvl = r.max > 1 ? ` · Nv ${l}/${r.max}` : '';
     if (CALM && r.manager && !l) return ''; // not offered in calm mode, not even as «coming soon»
+    if (early && st !== 'open') return '';
     if (st === 'hidden') { if (teased) { hidden++; return ''; } teased = true; return `<div class="prow locked"><span class="pi">🔒</span><span class="pt2"><b>Mejora nueva</b>Aparece cuando compres las de arriba</span></div>`; }
     if (st === 'needs') { const need = [...TOWN, ...SPECIAL, ...BUILDS].find(b => b.id === r.needs); return `<div class="prow locked"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}</b>${upgDesc(p)}<br><small>🔒 Necesita: ${need ? need.name : 'otro edificio'}</small></span></div>`; }
     if (st === 'max') return `<div class="prow done"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}</b>${upgDesc(p)}<br><small>¡Al máximo!</small></span><button disabled>Máx</button></div>`;
     const c = upgCost(p);
     // v75: the upgrade the mission asks for is marked, so a new player knows which button to press
     const goal = p === stallGoal(pad);
-    return `<div class="prow${goal ? ' goal' : ''}"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}${l ? '' : ' · ✨ ¡Nueva!'}</b>${upgDesc(p)}</span><button data-upg="${p.id}" ${S.coins < c ? 'disabled' : ''}><span class="coin"></span>${fmt(c)}</button></div>`;
+    return `<div class="prow${goal ? ' goal' : ''}"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}${l ? '' : ' · ✨ ¡Nueva!'}</b>${upgDesc(p)}</span><button data-upg="${p.id}" ${S.coins < c ? 'disabled' : ''}${early ? ' class="buybig"' : ''}>${early ? BUY_TX : ''}<span class="coin"></span>${fmt(c)}</button></div>`;
   }).join('');
+  if (early) return rows;
   const a = pad.ref.area, left = autoLeft(a);
   const head = zoneAuto(a) ? `<div class="prow done"><span class="pi">✅</span><span class="pt2"><b>Esta zona ya va sola</b>Vende y cobra sin ti: puedes irte a otra zona</span></div>`
     : left ? `<div class="prow"><span class="pi">🤖</span><span class="pt2"><b>Haz que vaya sola</b>Contrata a todos sus trabajadores (cajeras, ayudantes, repartidores): faltan ${left} ${left > 1 ? 'mejoras' : 'mejora'}</span></div>` : '';
@@ -11254,8 +11269,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '76';
-const BUILD_DATE = '18/12/2026 09:31';
+const GAME_VERSION = '77';
+const BUILD_DATE = '20/12/2026 22:06';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -14834,7 +14849,10 @@ const MISSIONS = [
   { text: 'Build the hen house', reward: 1500, goal: 1, prog: () => b1('coop'), target: padT('coop') },
   { text: 'Build the oil press', reward: 2000, goal: 1, prog: () => b1('press'), target: padT('press') },
   { text: 'Hire a cashier at the forest shop', reward: 2000, goal: 1, prog: () => S.lv.cashier_forest, target: padT('cashier_forest'), v2: true },
-  { text: 'Catch a thief (or let the police catch one)', reward: 4000, goal: 1, prog: () => S.caughtThieves || 0, target: () => null, v3: true },
+  // v77: in calm mode there are no thieves, so this mission could never be done (16 players stuck here on CrazyGames).
+  // Same place in the list so saves keep their mission number
+  CALM ? { text: 'Serve 25 customers at the forest shop', reward: 4000, goal: 25, prog: () => S.servedBy.forest || 0, target: () => SHOPS[1].counter, v3: true }
+    : { text: 'Catch a thief (or let the police catch one)', reward: 4000, goal: 1, prog: () => S.caughtThieves || 0, target: () => null, v3: true },
   { text: 'Buy the tractor', reward: 2500, goal: 1, prog: () => S.lv.tractor, target: padT('tractor') },
   { text: 'Train your helpers', reward: 2500, goal: 1, prog: () => S.lv.workers, target: padT('workers') },
   { text: 'Build 3 houses', reward: 3000, goal: 3, prog: () => houses(), target: () => padById(['house1', 'house2', 'house3', 'house4', 'house5'].find(id => !isBuilt(id)) || 'house5') },
@@ -15939,7 +15957,7 @@ function openPanel(kind) {
   } else if (kind === 'sea') {
     ({ title, sub, rows } = seaPanel());
   } else if (kind === 'stall') {
-    title = '🛠️ Upgrades'; sub = 'This zone’s upgrades. Each time you buy one, a new one appears.';
+    title = '🛠️ Upgrades'; sub = stallEarly() ? 'Tap the yellow button to buy' : 'This zone’s upgrades. Each time you buy one, a new one appears.';
     rows = stallRows();
   } else if (kind === 'work') {
     title = `🏗️ Construction: ${workPad ? workPad.info.name : ''}`; sub = 'Big buildings take a while to build.';
@@ -17057,21 +17075,27 @@ function stallGoal(pad) {
   if (!t || !pad.list.includes(t)) return null;
   return upgState(t) === 'hidden' ? pad.list.find(q => upgState(q) === 'open' && !S.lv[q.id]) || null : t;
 }
+// v77: the cashier is the first thing a player ever buys, and 26 of them stood at this panel with the money and never
+// pressed the button (too much text: «make it run alone», locked rows, the police…). Early on it only shows what can be
+// bought now, with a big «Buy» button
+const stallEarly = () => S.mission < 8, BUY_TX = 'Buy ';
 function stallRows() {
   const pad = stallOpen; if (!pad) return '';
-  let hidden = 0, teased = false;
+  let hidden = 0, teased = false; const early = stallEarly();
   const rows = pad.list.map(p => {
     const st = upgState(p), r = p.ref, l = S.lv[p.id], info = padInfo(p);
     const lvl = r.max > 1 ? ` · Lv ${l}/${r.max}` : '';
     if (CALM && r.manager && !l) return ''; // not offered in calm mode, not even as «coming soon»
+    if (early && st !== 'open') return '';
     if (st === 'hidden') { if (teased) { hidden++; return ''; } teased = true; return `<div class="prow locked"><span class="pi">🔒</span><span class="pt2"><b>New upgrade</b>Appears when you buy the ones above</span></div>`; }
     if (st === 'needs') { const need = [...TOWN, ...SPECIAL, ...BUILDS].find(b => b.id === r.needs); return `<div class="prow locked"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}</b>${upgDesc(p)}<br><small>🔒 Needs: ${need ? need.name : 'another building'}</small></span></div>`; }
     if (st === 'max') return `<div class="prow done"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}</b>${upgDesc(p)}<br><small>Maxed out!</small></span><button disabled>Max</button></div>`;
     const c = upgCost(p);
     // v75: the upgrade the mission asks for is marked, so a new player knows which button to press
     const goal = p === stallGoal(pad);
-    return `<div class="prow${goal ? ' goal' : ''}"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}${l ? '' : ' · ✨ ¡Nueva!'}</b>${upgDesc(p)}</span><button data-upg="${p.id}" ${S.coins < c ? 'disabled' : ''}><span class="coin"></span>${fmt(c)}</button></div>`;
+    return `<div class="prow${goal ? ' goal' : ''}"><span class="pi">${r.icon}</span><span class="pt2"><b>${info.name}${lvl}${l ? '' : ' · ✨ ¡Nueva!'}</b>${upgDesc(p)}</span><button data-upg="${p.id}" ${S.coins < c ? 'disabled' : ''}${early ? ' class="buybig"' : ''}>${early ? BUY_TX : ''}<span class="coin"></span>${fmt(c)}</button></div>`;
   }).join('');
+  if (early) return rows;
   const a = pad.ref.area, left = autoLeft(a);
   const head = zoneAuto(a) ? `<div class="prow done"><span class="pi">✅</span><span class="pt2"><b>This zone runs by itself</b>It sells and charges without you: you can go to another zone</span></div>`
     : left ? `<div class="prow"><span class="pi">🤖</span><span class="pt2"><b>Make it run by itself</b>Hire all its workers (cashiers, helpers, carriers): ${left} ${left > 1 ? 'upgrades' : 'upgrade'} left</span></div>` : '';
