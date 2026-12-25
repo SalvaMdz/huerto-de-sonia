@@ -10,9 +10,17 @@
 <!-- Google AdSense, rewarded ads (Ad Placement API). data-adbreak-test="on" = TEST MODE: remove it once H5 Games Ads is approved -->
 <script async data-adbreak-test="on" data-ad-frequency-hint="30s" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1982580363686810" crossorigin="anonymous"></script>
 <script>window.adsbygoogle = window.adsbygoogle || []; window.adBreak = window.adConfig = function (o) { adsbygoogle.push(o); };</script>
+<!-- site:start (only sproutytown.com: vite.config.js takes it out of the CrazyGames copy) -->
+<meta name="description" content="Sprouty Town: juego de granja 3D gratis en el navegador. Free 3D farm game: grow, sell and build a whole town. No download.">
+<link rel="canonical" href="https://sproutytown.com/">
+<meta property="og:title" content="Sprouty Town">
+<meta property="og:description" content="Convierte un campo de tulipanes en un pueblo entero. Turn a field of tulips into a whole town.">
+<meta property="og:image" content="https://sproutytown.com/img/campos.jpg">
+<!-- site:end -->
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#a8dcf0;font:900 2.2rem/1.1 system-ui,sans-serif;color:#2f8a3c;text-align:center">🌱<br>Sprouty Town</div>
+<!-- site:start --><noscript><h1>Sprouty Town</h1><p lang="es">Juego de granja 3D gratis en el navegador: cosecha, vende y convierte un campo de tulipanes en un pueblo entero. Para jugar hace falta JavaScript. <a href="es/">El juego, guía y novedades</a></p><p lang="en">A free 3D farm game in your browser: harvest, sell and turn a field of tulips into a whole town. You need JavaScript to play. <a href="en/">About the game, guide and news</a></p></noscript><!-- site:end -->
 <template id="pg-es">
 <title>Sprouty Town</title>
 <meta name="application-name" content="Sprouty Town">
@@ -630,6 +638,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 .survey .surveyprize { background: #fff3c4; border: 2px solid #f0c64a; border-radius: 12px; padding: 6px 10px; font-weight: 800; color: #6b4426; margin: 6px 0; }
 
 /* Privacy link on the title screen */
+.titlepriv[hidden] { display: none; }
 .titlepriv { display: block; margin-top: 6px; color: #fff8e7; opacity: .7; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 
 /* v73 «la interfaz es demasiado recargada»: pause and camera move into the ☰ menu (49l-focus.js), and the 🛒 list is gone:
@@ -843,7 +852,8 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
     </div>
     <div class="titlelang" id="titleLang" hidden><button data-lang="es">🇪🇸 Español</button><button data-lang="en">🇬🇧 English</button></div>
     <small class="titlever" id="titleVer"></small>
-    <a class="titlepriv" href="privacidad.html" target="_blank" rel="noopener">Privacidad</a>
+    <a class="titlepriv" id="titleGuide" href="es/" hidden>📖 Guía, barrios y novedades</a>
+    <a class="titlepriv" id="titlePriv" href="privacidad.html" target="_blank" rel="noopener">Privacidad</a>
   </div>
 </div>
 <div class="edgearrow" id="edgeArrow" hidden><span>➤</span></div>
@@ -1610,6 +1620,7 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
 .survey .surveyprize { background: #fff3c4; border: 2px solid #f0c64a; border-radius: 12px; padding: 6px 10px; font-weight: 800; color: #6b4426; margin: 6px 0; }
 
 /* Privacy link on the title screen */
+.titlepriv[hidden] { display: none; }
 .titlepriv { display: block; margin-top: 6px; color: #fff8e7; opacity: .7; font-size: 12px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 
 /* v73 «la interfaz es demasiado recargada»: pause and camera move into the ☰ menu (49l-focus.js), and the 🛒 list is gone:
@@ -1823,7 +1834,8 @@ body.titleon .overlay:not(#titleOverlay), body.titleon .creator { visibility: hi
     </div>
     <div class="titlelang" id="titleLang" hidden><button data-lang="es">🇪🇸 Español</button><button data-lang="en">🇬🇧 English</button></div>
     <small class="titlever" id="titleVer"></small>
-    <a class="titlepriv" href="privacidad.html" target="_blank" rel="noopener">Privacy</a>
+    <a class="titlepriv" id="titleGuide" href="es/" hidden>📖 Guide, neighbourhoods and news</a>
+    <a class="titlepriv" id="titlePriv" href="privacidad.html" target="_blank" rel="noopener">Privacy</a>
   </div>
 </div>
 <div class="edgearrow" id="edgeArrow" hidden><span>➤</span></div>
@@ -2350,8 +2362,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '77';
-const BUILD_DATE = '20/12/2026 22:06';
+const GAME_VERSION = '78';
+const BUILD_DATE = '25/12/2026 17:23';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Rojo clásico',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -10689,6 +10701,9 @@ $('titleSlotList').addEventListener('click', e => {
 });
 // Idioma en la pantalla de inicio (solo en la web, que lleva los dos)
 $('titleLang').hidden = !window.GAME_LANG;
+// The guide pages (src/site) only exist on sproutytown.com
+$('titleGuide').hidden = !window.GAME_LANG || !!window.CRAZY;
+if (window.GAME_LANG === 'en') { $('titleGuide').href = 'en/'; if (!window.CRAZY) $('titlePriv').href = 'en/privacy.html'; }
 $('titleLang').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === window.GAME_LANG));
 $('titleLang').addEventListener('click', e => {
   const l = e.target.closest('button')?.dataset.lang;
@@ -11269,8 +11284,8 @@ const MAPS = [];
 const mapOf = n => MAPS[n % MAPS.length];
 const mapById = id => MAPS.find(m => m.id === id);
 // The version goes up with every release; the build (vite.config.js) stamps the date (while developing it says 'en pruebas')
-const GAME_VERSION = '77';
-const BUILD_DATE = '20/12/2026 22:06';
+const GAME_VERSION = '78';
+const BUILD_DATE = '25/12/2026 17:23';
 // Paint jobs for the tractor and the mower: same unlock rules as the outfits (progress, or an ad)
 const VEHICLE_SKINS = [
   { id: 'red',    name: 'Classic red',  icon: '🔴', body: 0xd8402f, mower: 0x3fa34d, hub: 0xf6c445, need: '', goal: 1, prog: () => 1 },
@@ -19608,6 +19623,9 @@ $('titleSlotList').addEventListener('click', e => {
 });
 // Idioma en la pantalla de inicio (solo en la web, que lleva los dos)
 $('titleLang').hidden = !window.GAME_LANG;
+// The guide pages (src/site) only exist on sproutytown.com
+$('titleGuide').hidden = !window.GAME_LANG || !!window.CRAZY;
+if (window.GAME_LANG === 'en') { $('titleGuide').href = 'en/'; if (!window.CRAZY) $('titlePriv').href = 'en/privacy.html'; }
 $('titleLang').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.lang === window.GAME_LANG));
 $('titleLang').addEventListener('click', e => {
   const l = e.target.closest('button')?.dataset.lang;

@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sprouty Town: juego de granja gratis en el navegador</title>
+<meta name="description" content="Convierte un campo de tulipanes en un pueblo entero. Juego de granja 3D gratis, sin descargas, para móvil y ordenador.">
+<link rel="canonical" href="https://sproutytown.com/es/">
+<link rel="alternate" hreflang="es" href="https://sproutytown.com/es/">
+<link rel="alternate" hreflang="en" href="https://sproutytown.com/en/">
+<meta property="og:title" content="Sprouty Town: juego de granja gratis en el navegador">
+<meta property="og:description" content="Convierte un campo de tulipanes en un pueblo entero. Juego de granja 3D gratis, sin descargas, para móvil y ordenador.">
+<meta property="og:image" content="https://sproutytown.com/img/campos.jpg">
+<meta name="theme-color" content="#7fcff5">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;900&display=swap">
+<style>
+:root { --bg: #fffaf0; --ink: #3b2f22; --soft: #5e4e3c; --line: #eadcc0; --card: #fff; --green: #2f7a3b; --gold: #ffc93c; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1f1a14; --ink: #f6ecd9; --soft: #d2c3a9; --line: #43382a; --card: #2a231b; --green: #8fd197; } }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 500 17px/1.65 Nunito, system-ui, sans-serif; }
+header { border-bottom: 2px solid var(--line); }
+.bar, nav.main, main, footer { max-width: 780px; margin: 0 auto; padding: 0 18px; }
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; }
+.logo { font: 400 24px/1 'Lilita One', system-ui, sans-serif; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.play { display: inline-block; background: var(--gold); color: #3b2f22; font-weight: 900; text-decoration: none; padding: 9px 18px; border-radius: 12px; white-space: nowrap; }
+.play:hover { filter: brightness(1.06); }
+nav.main { display: flex; flex-wrap: wrap; gap: 2px 18px; padding-top: 8px; padding-bottom: 10px; }
+nav.main a { color: var(--soft); text-decoration: none; font-weight: 700; padding: 5px 0; border-bottom: 3px solid transparent; }
+nav.main a:hover, nav.main a[aria-current] { color: var(--ink); border-color: var(--gold); }
+nav.main .lang { margin-left: auto; }
+main { padding-top: 26px; padding-bottom: 40px; }
+h1, h2, h3 { font-family: 'Lilita One', system-ui, sans-serif; font-weight: 400; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: clamp(30px, 6.5vw, 44px); margin: 0 0 14px; color: var(--green); }
+h2 { font-size: 25px; margin: 38px 0 8px; scroll-margin-top: 12px; }
+h3 { font-size: 19px; margin: 26px 0 8px; }
+h2.q { font-size: 20px; margin: 26px 0 2px; }
+p { margin: 0 0 14px; } .lead { font-size: 19px; }
+p, li { color: var(--soft); } b { color: var(--ink); }
+main a:not(.play), footer a { color: var(--green); }
+li { margin-bottom: 6px; } ul, ol { padding-left: 24px; }
+figure { margin: 22px 0; } img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.tw { overflow-x: auto; margin: 12px 0 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 12px; vertical-align: top; } th { font-weight: 900; } tbody tr { border-top: 1px solid var(--line); }
+td:first-child { font-weight: 700; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-weight: 700; }
+.news { border-top: 2px solid var(--line); padding-top: 16px; margin-top: 22px; font-size: 16px; } .news h2 { margin: 2px 0 6px; font-size: 22px; }
+.news time, .ver { color: var(--soft); font-size: 14px; font-weight: 700; } .ver { margin-left: 10px; }
+form { display: grid; gap: 8px; margin: 22px 0; } label { font-weight: 700; margin-top: 6px; }
+textarea, input { font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; width: 100%; }
+button { font: 900 17px Nunito, system-ui, sans-serif; background: var(--gold); color: #3b2f22; border: 0; border-radius: 12px; padding: 12px 20px; justify-self: start; cursor: pointer; margin-top: 8px; }
+button:disabled { opacity: .5; } .hp { position: absolute; left: -9999px; width: 1px; }
+:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+.end { margin-top: 40px; } footer { border-top: 2px solid var(--line); padding-top: 16px; padding-bottom: 30px; font-size: 15px; }
+@media (max-width: 520px) { th, td { padding: 8px 9px; } table { font-size: 14px; } nav.main .lang { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="logo" href="./">🌱 Sprouty Town</a><a class="play" href="/?lang=es">Jugar gratis</a></div>
+<nav class="main" aria-label="Páginas"><a href="./" aria-current="page">El juego</a><a href="guia.html">Guía</a><a href="barrios.html">Barrios</a><a href="trucos.html">Trucos</a><a href="novedades.html">Novedades</a><a href="preguntas.html">Preguntas</a><a href="contacto.html">Contacto</a><a class="lang" lang="en" hreflang="en" href="../en/">English</a></nav></header>
+<main>
+<h1>De un campo de tulipanes a un pueblo entero</h1>
+<p class="lead">Sprouty Town es un juego de granja en 3D que se abre en el navegador y ya está: sin descargas, sin registrarse y gratis. Llevas a Sonia por su huerto, recoges lo que crece, lo vendes en el puesto y usas las monedas para que el sitio crezca contigo.</p>
+<figure><img src="../img/cara.jpg" width="1280" height="720" alt="Sonia, la granjera, con sombrero de paja delante de su campo de tulipanes" loading="lazy"></figure>
+<h2>A qué se juega</h2>
+<p>Al principio solo hay un campo de tulipanes, un mostrador y una caja. Andas por encima de las flores para cogerlas, las dejas en el mostrador y cobras a quien viene a comprar. Con las primeras monedas contratas a una cajera, abres el trigo y levantas la floristería, que convierte los tulipanes en ramos que valen más del cuádruple.</p>
+<p>A partir de ahí el huerto se abre por los cuatro lados: un bosque con gallinas y vacas, un lago donde pescar, un prado lleno de basura que hay que limpiar, una granja de animales, un aserradero, una feria con montaña rusa y unas piscinas. En el centro va creciendo un pueblo con casas, cafetería, hotel y ayuntamiento.</p>
+<figure><img src="../img/campos.jpg" width="1280" height="720" alt="El huerto visto desde arriba, con los campos de tulipanes y trigo, la tienda y dos cajas" loading="lazy"></figure>
+<h2>Tres barrios muy distintos</h2>
+<ul>
+<li><b>Valle Verde</b>, donde empieza todo: 100 misiones, del primer tulipán a la piscina de olas.</li>
+<li><b>Costa Dorada</b>, un puerto con un barco de verdad: navegas, comercias entre islas y plantas huertos en ellas.</li>
+<li><b>Estudios Luna</b>, unos viejos estudios de cine donde cultivas lo que necesita el rodaje y luego diriges las tomas.</li>
+</ul>
+<p>El dinero y tus herramientas viajan contigo de un barrio a otro, y los que dejas atrás siguen vendiendo. Lo contamos en <a href="barrios.html">la página de los barrios</a>.</p>
+<h2>Hecho para jugar sin prisas</h2>
+<p>Los primeros jugadores nos dijeron que el juego gustaba, pero que agobiaba: todo se rompía y había que estar en mil sitios. Así que lo cambiamos. Ahora nada se estropea, no hay castigos y, si contratas a todo el equipo de una zona, esa zona trabaja sola y puedes olvidarte de ella. Si un cliente se cansa de esperar, se va sin comprar y no pasa nada más.</p>
+<h2>Por dónde empezar</h2>
+<p>Lo más rápido es jugar: la flecha amarilla y la frase de abajo te llevan de la mano. Si prefieres leer antes, tienes <a href="guia.html">la guía para empezar</a> y <a href="trucos.html">los trucos para ganar más monedas</a>.</p>
+<p class="end"><a class="play" href="/?lang=es">Jugar a Sprouty Town</a></p>
+</main>
+<footer><p>Sprouty Town · <a href="../privacidad.html">Privacidad</a> · <a href="contacto.html">Contacto</a></p></footer>
+</body>
+</html>
